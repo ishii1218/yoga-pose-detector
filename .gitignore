@@ -17,12 +17,7 @@ venv/
 
 # Project specific
 .env
-models/*.pkl
-training/pose_samples.csv
-outputs/processed_images/*
-outputs/processed_videos/*
-!outputs/processed_images/.gitkeep
-!outputs/processed_videos/.gitkeep
+
 
 # Logs
 *.log
