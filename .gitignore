@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# Jupyter Notebook
+*.ipynb
+.ipynb_checkpoints/
+
+# Project specific
+.env
+models/*.pkl
+training/pose_samples.csv
+outputs/processed_images/*
+outputs/processed_videos/*
+!outputs/processed_images/.gitkeep
+!outputs/processed_videos/.gitkeep
+
+# Logs
+*.log

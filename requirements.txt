@@ -1,0 +1,11 @@
+streamlit
+streamlit-webrtc
+opencv-python
+mediapipe==0.10.13
+numpy
+pandas
+scikit-learn
+joblib
+Pillow
+av
+tqdm
