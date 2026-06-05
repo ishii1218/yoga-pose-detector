@@ -11,6 +11,8 @@ import joblib
 import mediapipe as mp
 import numpy as np
 import pandas as pd
+from src.config import FEATURE_NAMES, FEATURE_NAMES_PATH, IMAGE_EXTENSIONS, METRICS_PATH, POSE_FOLDER_MAPPING
+from src.feature_extractor import construct_feature_vector, extract_cv_features
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, precision_score, recall_score
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
@@ -37,7 +39,11 @@ def extract_features_from_image(image_path: Path, pose_detector) -> Optional[Lis
     if not results.pose_landmarks:
         return None
 
-    return construct_feature_vector(results.pose_landmarks.landmark, min_visibility=0.15)
+    # Calculate CV features on the raw image
+    cv_features = extract_cv_features(image)
+    
+    # Pass them into the constructor
+    return construct_feature_vector(results.pose_landmarks.landmark, cv_features, min_visibility=0.15)
 
 
 def build_feature_dataset(dataset_path: Path, csv_path: Path) -> pd.DataFrame:
