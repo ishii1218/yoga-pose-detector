@@ -1,4 +1,5 @@
 from __future__ import annotations
+from src.feature_extractor import construct_feature_vector, extract_cv_features
 
 import time
 from collections import Counter, deque
@@ -72,7 +73,12 @@ class RealTimePoseAnalyzer:
                 "probabilities": {},
             }
 
-        features = construct_feature_vector(results.pose_landmarks.landmark)
+        # 1. Extract the new Computer Vision features (Area, Perimeter, Compactness)
+        cv_features = extract_cv_features(processed_frame)
+        
+        # 2. Combine them with the MediaPipe landmarks (This replaces the old broken line)
+        features = construct_feature_vector(results.pose_landmarks.landmark, cv_features)
+
         annotated = draw_pose_landmarks(processed_frame, results)
 
         if features is None:
