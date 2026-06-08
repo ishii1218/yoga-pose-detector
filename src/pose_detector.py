@@ -3,10 +3,11 @@ from __future__ import annotations
 from typing import Tuple
 
 import cv2
-import mediapipe as mp
 import numpy as np
 
-mp_pose = mp.solutions.pose
+def _get_mp_pose():
+    from mediapipe.python.solutions import pose
+    return pose
 
 
 def improve_lighting_bgr(frame_bgr: np.ndarray) -> np.ndarray:
@@ -37,6 +38,7 @@ def create_pose_detector(
     min_detection_confidence: float = 0.5,
     min_tracking_confidence: float = 0.5,
 ):
+    mp_pose = _get_mp_pose()
     return mp_pose.Pose(
         static_image_mode=static_image_mode,
         model_complexity=model_complexity,

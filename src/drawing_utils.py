@@ -3,37 +3,45 @@ from __future__ import annotations
 from typing import Iterable, List, Optional
 
 import cv2
-import mediapipe as mp
 import numpy as np
 
-mp_pose = mp.solutions.pose
-mp_drawing = mp.solutions.drawing_utils
-mp_styles = mp.solutions.drawing_styles
+def _get_landmarks():
+    from mediapipe.python.solutions import pose
+    return pose
 
-LANDMARK_NAME_MAP = {
-    "left_shoulder": mp_pose.PoseLandmark.LEFT_SHOULDER,
-    "right_shoulder": mp_pose.PoseLandmark.RIGHT_SHOULDER,
-    "left_elbow": mp_pose.PoseLandmark.LEFT_ELBOW,
-    "right_elbow": mp_pose.PoseLandmark.RIGHT_ELBOW,
-    "left_wrist": mp_pose.PoseLandmark.LEFT_WRIST,
-    "right_wrist": mp_pose.PoseLandmark.RIGHT_WRIST,
-    "left_hip": mp_pose.PoseLandmark.LEFT_HIP,
-    "right_hip": mp_pose.PoseLandmark.RIGHT_HIP,
-    "left_knee": mp_pose.PoseLandmark.LEFT_KNEE,
-    "right_knee": mp_pose.PoseLandmark.RIGHT_KNEE,
-    "left_ankle": mp_pose.PoseLandmark.LEFT_ANKLE,
-    "right_ankle": mp_pose.PoseLandmark.RIGHT_ANKLE,
-}
+def _get_drawing_helpers():
+    from mediapipe.python.solutions import drawing_styles, drawing_utils, pose
+    return drawing_utils, drawing_styles, pose
+
+def _get_landmark_name_map():
+    mp_pose = _get_landmarks()
+    return {
+        "left_shoulder": mp_pose.PoseLandmark.LEFT_SHOULDER,
+        "right_shoulder": mp_pose.PoseLandmark.RIGHT_SHOULDER,
+        "left_elbow": mp_pose.PoseLandmark.LEFT_ELBOW,
+        "right_elbow": mp_pose.PoseLandmark.RIGHT_ELBOW,
+        "left_wrist": mp_pose.PoseLandmark.LEFT_WRIST,
+        "right_wrist": mp_pose.PoseLandmark.RIGHT_WRIST,
+        "left_hip": mp_pose.PoseLandmark.LEFT_HIP,
+        "right_hip": mp_pose.PoseLandmark.RIGHT_HIP,
+        "left_knee": mp_pose.PoseLandmark.LEFT_KNEE,
+        "right_knee": mp_pose.PoseLandmark.RIGHT_KNEE,
+        "left_ankle": mp_pose.PoseLandmark.LEFT_ANKLE,
+        "right_ankle": mp_pose.PoseLandmark.RIGHT_ANKLE,
+    }
+
+LANDMARK_NAME_MAP = None  # Will be initialized on first use
 
 
 def draw_pose_landmarks(frame_bgr: np.ndarray, results) -> np.ndarray:
     output = frame_bgr.copy()
     if results is not None and results.pose_landmarks:
-        mp_drawing.draw_landmarks(
+        drawing_utils, drawing_styles, mp_pose = _get_drawing_helpers()
+        drawing_utils.draw_landmarks(
             output,
             results.pose_landmarks,
             mp_pose.POSE_CONNECTIONS,
-            landmark_drawing_spec=mp_styles.get_default_pose_landmarks_style(),
+            landmark_drawing_spec=drawing_styles.get_default_pose_landmarks_style(),
         )
     return output
 
@@ -44,6 +52,10 @@ def highlight_landmarks(
     names: Iterable[str],
     color=(0, 0, 255),
 ) -> np.ndarray:
+    global LANDMARK_NAME_MAP
+    if LANDMARK_NAME_MAP is None:
+        LANDMARK_NAME_MAP = _get_landmark_name_map()
+    
     output = frame_bgr.copy()
     if landmarks is None:
         return output
@@ -73,17 +85,25 @@ def draw_label_box(
     lines = [f"Pose: {pose_name}", f"Confidence: {confidence:.1f}%"]
     if fps is not None:
         lines.append(f"FPS: {fps:.1f}")
-    lines.extend(feedback[:3])
+    lines.extend(feedback[:2])  # Reduced to 2 feedback lines to save space
 
     line_height = 28
     box_height = 20 + line_height * len(lines)
-    cv2.rectangle(output, (10, 10), (min(w - 10, 620), box_height), (0, 0, 0), thickness=-1)
+    box_width = 340
+    
+    # Position in bottom-right corner
+    x_start = max(10, w - box_width - 10)
+    y_start = max(10, h - box_height - 10)
+    x_end = min(w - 10, w - 10)
+    y_end = min(h - 10, h - 10)
+    
+    cv2.rectangle(output, (x_start, y_start), (x_end, y_end), (0, 0, 0), thickness=-1)
 
     for i, text in enumerate(lines):
-        y = 38 + i * line_height
+        y = y_start + 28 + i * line_height
         font_scale = 0.72 if i < 3 else 0.62
         thickness = 2 if i < 3 else 1
-        cv2.putText(output, text, (22, y), cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), thickness)
+        cv2.putText(output, text, (x_start + 12, y), cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), thickness)
 
     return output
 

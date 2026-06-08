@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-import mediapipe as mp
 import numpy as np
 
 from src.config import FEATURE_NAMES
 
-mp_pose = mp.solutions.pose
+def _get_mp_pose():
+    from mediapipe.python.solutions import pose
+    return pose
 
 Point3D = Sequence[float]
 
@@ -54,6 +55,7 @@ def landmarks_are_visible(
 ) -> bool:
     """Reject frames/images where important joints are not confidently visible."""
     if required_landmarks is None:
+        mp_pose = _get_mp_pose()
         lm = mp_pose.PoseLandmark
         required_landmarks = [
             lm.LEFT_SHOULDER,
@@ -84,6 +86,7 @@ def construct_feature_vector(landmarks, min_visibility: float = 0.20) -> Optiona
     if landmarks is None:
         return None
 
+    mp_pose = _get_mp_pose()
     lm = mp_pose.PoseLandmark
 
     # For real-world webcam use, do not be too strict. Some joints can have lower

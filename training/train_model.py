@@ -24,7 +24,11 @@ if str(ROOT) not in sys.path:
 from src.config import FEATURE_NAMES, FEATURE_NAMES_PATH, IMAGE_EXTENSIONS, METRICS_PATH, POSE_FOLDER_MAPPING
 from src.feature_extractor import construct_feature_vector
 
-mp_pose = mp.solutions.pose
+def _get_mp_pose():
+    from mediapipe.python.solutions import pose
+    return pose
+
+mp_pose = _get_mp_pose()
 
 
 def extract_features_from_image(image_path: Path, pose_detector) -> Optional[List[float]]:

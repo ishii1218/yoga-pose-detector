@@ -87,6 +87,20 @@ class RealTimePoseAnalyzer:
 
         pose_name, confidence, probabilities = self.predictor.predict(features)
         pose_name, confidence = self._smooth_prediction(pose_name, confidence)
+        
+        # Only show prediction if confidence is above 50%
+        MIN_CONFIDENCE_THRESHOLD = 40.0
+        if confidence < MIN_CONFIDENCE_THRESHOLD:
+            annotated = draw_pose_landmarks(processed_frame, results)
+            annotated = draw_no_pose_message(annotated)
+            return annotated, {
+                "pose": None,
+                "confidence": confidence,
+                "feedback": [f"Low confidence ({confidence:.1f}%). Please hold the pose clearly."],
+                "fps": fps,
+                "probabilities": probabilities,
+            }
+        
         feedback, bad_joints = get_feedback(pose_name, features, confidence)
 
         annotated = highlight_landmarks(annotated, results.pose_landmarks, bad_joints)
