@@ -1,4 +1,7 @@
+
 from __future__ import annotations
+import cv2
+
 
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -75,7 +78,34 @@ def landmarks_are_visible(
     return all(get_landmark_visibility(landmarks, item) >= min_visibility for item in required_landmarks)
 
 
-def construct_feature_vector(landmarks, min_visibility: float = 0.20) -> Optional[List[float]]:
+def extract_cv_features(frame_bgr: np.ndarray) -> List[float]:
+    """Extract classic CV features: Silhouette Area, Perimeter, and Compactness."""
+    # 1. Image Enhancement (CLAHE)
+    gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))
+    enhanced_gray = clahe.apply(gray)
+
+    # 2. Noise Reduction
+    blurred = cv2.GaussianBlur(enhanced_gray, (5, 5), 0)
+
+    # 3. Edge Detection (Canny)
+    edges = cv2.Canny(blurred, 50, 150)
+
+    # 4. Silhouette Analysis via Contours
+    contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    cv_features = [0.0, 0.0, 0.0] # Default Area, Perimeter, Compactness
+    if contours:
+        largest_contour = max(contours, key=cv2.contourArea)
+        area = cv2.contourArea(largest_contour)
+        perimeter = cv2.arcLength(largest_contour, True)
+        compactness = (perimeter ** 2) / area if area > 0 else 0.0
+        cv_features = [area / 1000.0, perimeter / 100.0, compactness]
+
+    return cv_features
+
+# Update the definition to accept cv_features
+def construct_feature_vector(landmarks, cv_features: List[float], min_visibility: float = 0.20) -> Optional[List[float]]:
     """
     Convert MediaPipe landmarks into geometric model features.
 
@@ -140,8 +170,7 @@ def construct_feature_vector(landmarks, min_visibility: float = 0.20) -> Optiona
         right_hip_knee_dist_norm,
         left_heel_right_knee_dist_norm,
         right_heel_left_knee_dist_norm,
-    ]
-
+    ] + cv_features
 
 def feature_vector_to_dict(features: Sequence[float]) -> Dict[str, float]:
     return {name: float(value) for name, value in zip(FEATURE_NAMES, features)}

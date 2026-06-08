@@ -32,6 +32,9 @@ FEATURE_NAMES = [
     "right_hip_knee_dist_norm",
     "left_heel_right_knee_dist_norm",
     "right_heel_left_knee_dist_norm",
+    "silhouette_area",           
+    "silhouette_perimeter",     
+    "silhouette_compactness",    
 ]
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
