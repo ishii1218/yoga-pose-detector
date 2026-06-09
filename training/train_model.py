@@ -6,27 +6,42 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import cv2
-import joblib
-import mediapipe as mp
-import numpy as np
-import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, precision_score, recall_score
-from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
-from tqdm import tqdm
-
-# Allow running as: python training/train_model.py
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.config import FEATURE_NAMES, FEATURE_NAMES_PATH, IMAGE_EXTENSIONS, METRICS_PATH, POSE_FOLDER_MAPPING
+import cv2
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+)
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
+from tqdm import tqdm
+
+from src.config import (
+    FEATURE_NAMES,
+    FEATURE_NAMES_PATH,
+    IMAGE_EXTENSIONS,
+    METRICS_PATH,
+    POSE_FOLDER_MAPPING,
+)
 from src.feature_extractor import construct_feature_vector, extract_cv_features
+from src.pose_detector import resize_with_aspect_ratio
+
 
 def _get_mp_pose():
     from mediapipe.python.solutions import pose
+
     return pose
+
 
 mp_pose = _get_mp_pose()
 
@@ -36,16 +51,17 @@ def extract_features_from_image(image_path: Path, pose_detector) -> Optional[Lis
     if image is None:
         return None
 
+    # Training and runtime use the same maximum width so resolution-normalized
+    # shape extraction and pose estimation see consistent inputs.
+    image = resize_with_aspect_ratio(image, max_width=960)
     rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
     results = pose_detector.process(rgb)
     if not results.pose_landmarks:
         return None
 
-    # Calculate CV features on the raw image
-    cv_features = extract_cv_features(image)
-    
-    # Pass them into the constructor
-    return construct_feature_vector(results.pose_landmarks.landmark, cv_features, min_visibility=0.15)
+    landmarks = results.pose_landmarks.landmark
+    cv_features = extract_cv_features(image, landmarks)
+    return construct_feature_vector(landmarks, cv_features, min_visibility=0.15)
 
 
 def build_feature_dataset(dataset_path: Path, csv_path: Path) -> pd.DataFrame:
@@ -64,7 +80,7 @@ def build_feature_dataset(dataset_path: Path, csv_path: Path) -> pd.DataFrame:
                 continue
 
             pose_class = POSE_FOLDER_MAPPING[folder_name]
-            image_files = [p for p in folder.rglob("*") if p.suffix.lower() in IMAGE_EXTENSIONS]
+            image_files = [path for path in folder.rglob("*") if path.suffix.lower() in IMAGE_EXTENSIONS]
             print(f"\nProcessing {pose_class}: {len(image_files)} images")
 
             success_count = 0
@@ -92,20 +108,28 @@ def build_feature_dataset(dataset_path: Path, csv_path: Path) -> pd.DataFrame:
     return df
 
 
+def _prepare_training_arrays(df: pd.DataFrame):
+    missing = [name for name in FEATURE_NAMES + ["pose_class"] if name not in df.columns]
+    if missing:
+        raise ValueError(f"CSV is missing required columns: {missing}")
+
+    clean = df.copy()
+    clean[FEATURE_NAMES] = clean[FEATURE_NAMES].apply(pd.to_numeric, errors="coerce")
+    clean = clean.dropna(subset=FEATURE_NAMES + ["pose_class"]).reset_index(drop=True)
+
+    # Explicit NumPy conversion avoids Arrow-backed pandas indexing issues in Colab.
+    X = clean[FEATURE_NAMES].to_numpy(dtype=np.float64)
+    y = clean["pose_class"].astype(str).to_numpy()
+    return clean, X, y
+
+
 def train_model(df: pd.DataFrame, output_model_path: Path) -> Dict:
     if df.empty:
         raise RuntimeError("No valid pose samples were extracted. Check dataset path and image quality.")
 
-    required_columns = [*FEATURE_NAMES, "pose_class"]
-    missing_columns = [column for column in required_columns if column not in df.columns]
-    if missing_columns:
-        raise ValueError(f"Training data is missing required columns: {', '.join(missing_columns)}")
-
-    X = df[FEATURE_NAMES].apply(pd.to_numeric, errors="raise").to_numpy(dtype=np.float64)
-    y = df["pose_class"].astype(str).to_numpy(dtype=str)
-
-    if not np.isfinite(X).all():
-        raise ValueError("Training features contain missing or non-finite values.")
+    clean_df, X, y = _prepare_training_arrays(df)
+    if len(np.unique(y)) < 2:
+        raise RuntimeError("At least two pose classes are required for training.")
 
     X_train, X_test, y_train, y_test = train_test_split(
         X,
@@ -128,10 +152,15 @@ def train_model(df: pd.DataFrame, output_model_path: Path) -> Dict:
         class_weight="balanced",
     )
 
+    min_class_count = int(pd.Series(y_train).value_counts().min())
+    n_splits = min(5, min_class_count)
+    if n_splits < 2:
+        raise RuntimeError("Each pose class needs at least two training samples for stratified validation.")
+
     grid_search = GridSearchCV(
         estimator=base_model,
         param_grid=param_grid,
-        cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=42),
+        cv=StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42),
         scoring="f1_weighted",
         n_jobs=-1,
         verbose=1,
@@ -147,17 +176,37 @@ def train_model(df: pd.DataFrame, output_model_path: Path) -> Dict:
     best_model.fit(X_train, y_train)
     y_pred = best_model.predict(X_test)
 
+    feature_importance = {
+        name: float(value)
+        for name, value in sorted(
+            zip(FEATURE_NAMES, best_model.feature_importances_),
+            key=lambda item: item[1],
+            reverse=True,
+        )
+    }
+
     metrics = {
         "best_params": grid_search.best_params_,
         "best_cv_f1_weighted": float(grid_search.best_score_),
         "accuracy": float(accuracy_score(y_test, y_pred)),
         "f1_weighted": float(f1_score(y_test, y_pred, average="weighted")),
-        "precision_weighted": float(precision_score(y_test, y_pred, average="weighted", zero_division=0)),
+        "precision_weighted": float(
+            precision_score(y_test, y_pred, average="weighted", zero_division=0)
+        ),
         "recall_weighted": float(recall_score(y_test, y_pred, average="weighted", zero_division=0)),
-        "classification_report": classification_report(y_test, y_pred, output_dict=True, zero_division=0),
+        "classification_report": classification_report(
+            y_test,
+            y_pred,
+            output_dict=True,
+            zero_division=0,
+        ),
         "confusion_matrix": confusion_matrix(y_test, y_pred).tolist(),
         "classes": list(best_model.classes_),
         "feature_names": FEATURE_NAMES,
+        "feature_importance": feature_importance,
+        "valid_samples": int(len(clean_df)),
+        "training_samples": int(len(X_train)),
+        "test_samples": int(len(X_test)),
     }
 
     output_model_path.parent.mkdir(parents=True, exist_ok=True)
@@ -182,21 +231,21 @@ def train_model(df: pd.DataFrame, output_model_path: Path) -> Dict:
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Train Yoga Pose Random Forest model from image dataset.")
+    parser = argparse.ArgumentParser(description="Train the enhanced Yoga Pose Random Forest model.")
     parser.add_argument(
         "--dataset",
         required=True,
-        help="Path to YogaPoses dataset folder containing downdog, goddess, plank, tree, warrior2 folders.",
+        help="Path containing downdog, goddess, plank, tree and warrior2 folders.",
     )
     parser.add_argument(
         "--csv",
         default=str(ROOT / "training" / "pose_samples.csv"),
-        help="Where to save extracted feature CSV.",
+        help="Where to save/load the extracted feature CSV.",
     )
     parser.add_argument(
         "--model",
         default=str(ROOT / "models" / "yoga_rf_model.pkl"),
-        help="Where to save trained model.",
+        help="Where to save the trained model.",
     )
     parser.add_argument(
         "--use-existing-csv",

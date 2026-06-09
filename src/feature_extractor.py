@@ -1,17 +1,19 @@
-
 from __future__ import annotations
+
+from typing import Dict, Iterable, List, Optional, Sequence
+
 import cv2
-
-
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
-
 import numpy as np
 
 from src.config import FEATURE_NAMES
+from src.cv_utils import clean_binary_mask, landmark_person_mask, largest_external_contour
+
 
 def _get_mp_pose():
     from mediapipe.python.solutions import pose
+
     return pose
+
 
 Point3D = Sequence[float]
 
@@ -22,14 +24,13 @@ def _safe_norm(vector: np.ndarray, eps: float = 1e-8) -> float:
 
 
 def calculate_3d_angle(a: Point3D, b: Point3D, c: Point3D) -> float:
-    """Return the angle ABC in degrees using 3D landmark coordinates."""
+    """Return angle ABC in degrees using MediaPipe x, y and relative-z values."""
     a_arr = np.asarray(a, dtype=np.float64)
     b_arr = np.asarray(b, dtype=np.float64)
     c_arr = np.asarray(c, dtype=np.float64)
 
     ba = a_arr - b_arr
     bc = c_arr - b_arr
-
     cosine = float(np.dot(ba, bc) / (_safe_norm(ba) * _safe_norm(bc)))
     cosine = float(np.clip(cosine, -1.0, 1.0))
     return float(np.degrees(np.arccos(cosine)))
@@ -56,7 +57,7 @@ def landmarks_are_visible(
     required_landmarks: Optional[Iterable] = None,
     min_visibility: float = 0.35,
 ) -> bool:
-    """Reject frames/images where important joints are not confidently visible."""
+    """Reject samples where important joints are not sufficiently visible."""
     if required_landmarks is None:
         mp_pose = _get_mp_pose()
         lm = mp_pose.PoseLandmark
@@ -78,49 +79,72 @@ def landmarks_are_visible(
     return all(get_landmark_visibility(landmarks, item) >= min_visibility for item in required_landmarks)
 
 
-def extract_cv_features(frame_bgr: np.ndarray) -> List[float]:
-    """Extract classic CV features: Silhouette Area, Perimeter, and Compactness."""
-    # 1. Image Enhancement (CLAHE)
+def extract_cv_features(frame_bgr: np.ndarray, landmarks=None) -> List[float]:
+    """Extract resolution-normalized classical-CV shape features.
+
+    Pipeline:
+      1. Grayscale conversion.
+      2. CLAHE local contrast enhancement.
+      3. Gaussian denoising.
+      4. Canny edge detection.
+      5. Landmark-guided person-region masking.
+      6. Morphological opening/closing.
+      7. Largest-contour area, perimeter and compactness.
+
+    The person mask reduces the chance that furniture or wall boundaries become the
+    selected contour. The returned area and perimeter are normalized by frame size,
+    so training and inference are less sensitive to resolution.
+    """
+    if frame_bgr is None or frame_bgr.size == 0:
+        return [0.0, 0.0, 0.0]
+
     gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
-    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))
-    enhanced_gray = clahe.apply(gray)
-
-    # 2. Noise Reduction
-    blurred = cv2.GaussianBlur(enhanced_gray, (5, 5), 0)
-
-    # 3. Edge Detection (Canny)
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    enhanced = clahe.apply(gray)
+    blurred = cv2.GaussianBlur(enhanced, (5, 5), 0)
     edges = cv2.Canny(blurred, 50, 150)
 
-    # 4. Silhouette Analysis via Contours
-    contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    person_mask = landmark_person_mask(frame_bgr.shape, landmarks, min_visibility=0.15)
+    if np.any(person_mask):
+        edges = cv2.bitwise_and(edges, person_mask)
 
-    cv_features = [0.0, 0.0, 0.0] # Default Area, Perimeter, Compactness
-    if contours:
-        largest_contour = max(contours, key=cv2.contourArea)
-        area = cv2.contourArea(largest_contour)
-        perimeter = cv2.arcLength(largest_contour, True)
-        compactness = (perimeter ** 2) / area if area > 0 else 0.0
-        cv_features = [area / 1000.0, perimeter / 100.0, compactness]
+    # Connect fragmented body edges and suppress isolated noise.
+    edges = clean_binary_mask(edges, kernel_size=5, opening_iterations=1, closing_iterations=2)
+    contour = largest_external_contour(edges)
 
-    return cv_features
+    # Fallback: use the landmark-guided region itself when body texture produces
+    # too few reliable Canny edges (for example, plain clothing or low contrast).
+    if contour is None and np.any(person_mask):
+        contour = largest_external_contour(person_mask)
 
-# Update the definition to accept cv_features
-def construct_feature_vector(landmarks, cv_features: List[float], min_visibility: float = 0.20) -> Optional[List[float]]:
-    """
-    Convert MediaPipe landmarks into geometric model features.
+    if contour is None:
+        return [0.0, 0.0, 0.0]
 
-    Features are mostly 3D joint angles and scale-normalized distances. The distance
-    normalization makes the model more robust when the user is closer/farther from
-    the webcam.
-    """
+    area = float(cv2.contourArea(contour))
+    perimeter = float(cv2.arcLength(contour, True))
+    height, width = frame_bgr.shape[:2]
+    frame_area = max(float(height * width), 1.0)
+    diagonal = max(float(np.hypot(height, width)), 1.0)
+
+    area_norm = area / frame_area
+    perimeter_norm = perimeter / diagonal
+    # Isoperimetric compactness: 1.0 for a circle, larger for elongated/irregular shapes.
+    compactness = (perimeter * perimeter) / (4.0 * np.pi * area) if area > 1e-8 else 0.0
+    return [area_norm, perimeter_norm, compactness]
+
+
+def construct_feature_vector(
+    landmarks,
+    cv_features: List[float],
+    min_visibility: float = 0.20,
+) -> Optional[List[float]]:
+    """Create the 16-value Random-Forest input vector."""
     if landmarks is None:
         return None
 
     mp_pose = _get_mp_pose()
     lm = mp_pose.PoseLandmark
 
-    # For real-world webcam use, do not be too strict. Some joints can have lower
-    # visibility for a few frames, but the classifier can still work.
     if not landmarks_are_visible(landmarks, min_visibility=min_visibility):
         return None
 
@@ -137,40 +161,34 @@ def construct_feature_vector(landmarks, cv_features: List[float], min_visibility
     la = get_landmark_point(landmarks, lm.LEFT_ANKLE)
     ra = get_landmark_point(landmarks, lm.RIGHT_ANKLE)
 
-    left_elbow_angle = calculate_3d_angle(ls, le, lw)
-    right_elbow_angle = calculate_3d_angle(rs, re, rw)
-    left_shoulder_angle = calculate_3d_angle(le, ls, lh)
-    right_shoulder_angle = calculate_3d_angle(re, rs, rh)
-    left_hip_angle = calculate_3d_angle(ls, lh, lk)
-    right_hip_angle = calculate_3d_angle(rs, rh, rk)
-    left_knee_angle = calculate_3d_angle(lh, lk, la)
-    right_knee_angle = calculate_3d_angle(rh, rk, ra)
+    angles = [
+        calculate_3d_angle(ls, le, lw),
+        calculate_3d_angle(rs, re, rw),
+        calculate_3d_angle(le, ls, lh),
+        calculate_3d_angle(re, rs, rh),
+        calculate_3d_angle(ls, lh, lk),
+        calculate_3d_angle(rs, rh, rk),
+        calculate_3d_angle(lh, lk, la),
+        calculate_3d_angle(rh, rk, ra),
+    ]
 
     shoulder_width = euclidean_distance(ls, rs)
     hip_width = euclidean_distance(lh, rh)
     scale = max(shoulder_width, hip_width, 1e-6)
 
-    stance_width_norm = euclidean_distance(la, ra) / scale
-    left_hip_knee_dist_norm = euclidean_distance(lh, lk) / scale
-    right_hip_knee_dist_norm = euclidean_distance(rh, rk) / scale
-    left_heel_right_knee_dist_norm = euclidean_distance(la, rk) / scale
-    right_heel_left_knee_dist_norm = euclidean_distance(ra, lk) / scale
+    normalized_distances = [
+        euclidean_distance(la, ra) / scale,
+        euclidean_distance(lh, lk) / scale,
+        euclidean_distance(rh, rk) / scale,
+        euclidean_distance(la, rk) / scale,
+        euclidean_distance(ra, lk) / scale,
+    ]
 
-    return [
-        left_elbow_angle,
-        right_elbow_angle,
-        left_shoulder_angle,
-        right_shoulder_angle,
-        left_hip_angle,
-        right_hip_angle,
-        left_knee_angle,
-        right_knee_angle,
-        stance_width_norm,
-        left_hip_knee_dist_norm,
-        right_hip_knee_dist_norm,
-        left_heel_right_knee_dist_norm,
-        right_heel_left_knee_dist_norm,
-    ] + cv_features
+    features = angles + normalized_distances + [float(v) for v in cv_features]
+    if len(features) != len(FEATURE_NAMES):
+        raise ValueError(f"Expected {len(FEATURE_NAMES)} features, received {len(features)}")
+    return features
+
 
 def feature_vector_to_dict(features: Sequence[float]) -> Dict[str, float]:
     return {name: float(value) for name, value in zip(FEATURE_NAMES, features)}

@@ -1,33 +1,34 @@
 from __future__ import annotations
 
-from typing import Tuple
-
 import cv2
 import numpy as np
 
+
 def _get_mp_pose():
     from mediapipe.python.solutions import pose
+
     return pose
 
 
 def improve_lighting_bgr(frame_bgr: np.ndarray) -> np.ndarray:
-    """Apply mild histogram equalization to improve low-light frames."""
+    """Improve luminance using CLAHE in YCrCb without strongly altering colour."""
     if frame_bgr is None or frame_bgr.size == 0:
         return frame_bgr
 
     ycrcb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2YCrCb)
     y_channel, cr, cb = cv2.split(ycrcb)
-    y_equalized = cv2.equalizeHist(y_channel)
-    merged = cv2.merge((y_equalized, cr, cb))
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    y_enhanced = clahe.apply(y_channel)
+    merged = cv2.merge((y_enhanced, cr, cb))
     return cv2.cvtColor(merged, cv2.COLOR_YCrCb2BGR)
 
 
 def resize_with_aspect_ratio(frame_bgr: np.ndarray, max_width: int = 960) -> np.ndarray:
-    h, w = frame_bgr.shape[:2]
-    if w <= max_width:
+    height, width = frame_bgr.shape[:2]
+    if width <= max_width:
         return frame_bgr
-    scale = max_width / float(w)
-    new_size = (max_width, int(h * scale))
+    scale = max_width / float(width)
+    new_size = (max_width, int(round(height * scale)))
     return cv2.resize(frame_bgr, new_size, interpolation=cv2.INTER_AREA)
 
 
@@ -49,7 +50,7 @@ def create_pose_detector(
 
 
 def detect_pose(frame_bgr: np.ndarray, pose_detector, enhance_lighting: bool = False):
-    """Run MediaPipe pose detection on one BGR OpenCV frame."""
+    """Resize, optionally enhance, convert BGR->RGB, and run MediaPipe Pose."""
     processed = resize_with_aspect_ratio(frame_bgr)
     if enhance_lighting:
         processed = improve_lighting_bgr(processed)

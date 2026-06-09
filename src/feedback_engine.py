@@ -28,14 +28,14 @@ def warrior2_feedback(a: Dict[str, float]) -> FeedbackResult:
     back_knee = max(left_knee, right_knee)
 
     if front_knee > 120:
-        messages.append("Bend your front knee more.")
+        messages.append(f"Bend your front knee more (current angle: {front_knee:.0f}°; target: 80–120°).")
         bad.append(f"{front_side}_knee")
     elif front_knee < 80:
-        messages.append("Ease out of the front knee bend slightly.")
+        messages.append(f"Ease out of the front knee bend slightly (current angle: {front_knee:.0f}°).")
         bad.append(f"{front_side}_knee")
 
     if back_knee < 160:
-        messages.append("Straighten your back leg.")
+        messages.append(f"Straighten your back leg (current angle: {back_knee:.0f}°; target: at least 160°).")
         bad.append("left_knee" if left_knee > right_knee else "right_knee")
 
     if a["left_elbow_angle"] < 150 or a["right_elbow_angle"] < 150:
@@ -70,19 +70,18 @@ def plank_feedback(a: Dict[str, float]) -> FeedbackResult:
     avg_knee = (a["left_knee_angle"] + a["right_knee_angle"]) / 2.0
     avg_elbow = (a["left_elbow_angle"] + a["right_elbow_angle"]) / 2.0
 
-    if avg_hip < 155:
-        messages.append("Lower your hips slightly to make a straight plank line.")
-        bad.extend(["left_hip", "right_hip"])
-    elif avg_hip > 178:
-        messages.append("Lift your core slightly; avoid sagging through the hips.")
+    if avg_hip < 160:
+        messages.append(
+            f"Align your hips with your shoulders and legs (hip angle: {avg_hip:.0f}°; target: near 180°)."
+        )
         bad.extend(["left_hip", "right_hip"])
 
     if avg_knee < 160:
-        messages.append("Keep both legs straight.")
+        messages.append(f"Keep both legs straight (average knee angle: {avg_knee:.0f}°).")
         bad.extend(["left_knee", "right_knee"])
 
     if avg_elbow < 150:
-        messages.append("Keep your arms strong and straighter.")
+        messages.append(f"Keep your arms strong and straighter (average elbow angle: {avg_elbow:.0f}°).")
         bad.extend(["left_elbow", "right_elbow"])
 
     return _append_or_good(messages, bad)

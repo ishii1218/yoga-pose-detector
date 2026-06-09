@@ -40,7 +40,7 @@ def add_footer(fig, page_number: int):
     fig.text(
         0.07,
         0.025,
-        "Real-Time Yoga Pose Recognition and Correction - repository analysis dated 8 June 2026",
+        "Advanced Yoga Pose Recognition, Motion Analysis and Correction - repository analysis dated 10 June 2026",
         fontsize=7.5,
         color="#657785",
     )
@@ -144,7 +144,7 @@ def title_page(report: Report):
     ax.set_axis_off()
     ax.add_patch(FancyBboxPatch((0.07, 0.1), 0.86, 0.8, boxstyle="round,pad=0.02", facecolor="white", edgecolor="none"))
     ax.text(0.12, 0.80, "DETAILED PROJECT REPORT", fontsize=12, color=TEAL, fontweight="bold")
-    ax.text(0.12, 0.715, "Real-Time Yoga Pose\nRecognition and Correction", fontsize=28, color=NAVY, fontweight="bold", va="top")
+    ax.text(0.12, 0.715, "Advanced Yoga Pose\nRecognition and Analysis", fontsize=28, color=NAVY, fontweight="bold", va="top")
     ax.text(
         0.12,
         0.55,
@@ -159,14 +159,14 @@ def title_page(report: Report):
     ax.text(
         0.15,
         0.395,
-        "5 pose classes | 988 local images | MediaPipe Pose | 16 engineered features |\nRandom Forest | image, video, and webcam modes | rule-based corrective feedback",
+        "5 pose classes | 988 local images | MediaPipe Pose | 16 classifier features |\nRandom Forest | optical flow | quality scoring | hold and session analytics",
         fontsize=9.5,
         color=DARK,
         va="top",
         linespacing=1.4,
     )
     ax.text(0.12, 0.20, "Prepared from the code and artifacts in the repository", fontsize=10, color="#657785")
-    ax.text(0.12, 0.165, "Analysis date: 8 June 2026", fontsize=9.5, color="#657785")
+    ax.text(0.12, 0.165, "Analysis date: 10 June 2026", fontsize=9.5, color="#657785")
     report.pdf.savefig(fig, bbox_inches="tight")
     plt.close(fig)
 
@@ -174,33 +174,38 @@ def title_page(report: Report):
 def architecture_page(report: Report):
     fig, ax = report.page("System Architecture", "Methodology")
     boxes = [
-        (0.02, 0.72, 0.18, 0.13, "Input", "Image upload\nVideo file\nWebcam stream"),
-        (0.27, 0.72, 0.20, 0.13, "Preprocessing", "Resize to <= 960 px\nOptional Y equalization\nBGR to RGB"),
-        (0.54, 0.72, 0.18, 0.13, "Pose", "MediaPipe Pose\n33 landmarks\nVisibility filter"),
-        (0.79, 0.72, 0.19, 0.13, "Features", "8 joint angles\n5 normalized distances\n3 contour features"),
-        (0.19, 0.42, 0.23, 0.13, "Classification", "Random Forest\nClass probabilities\n40% display threshold"),
-        (0.55, 0.42, 0.25, 0.13, "Feedback", "Pose-specific angle rules\nSafety guidance\nBad-joint highlighting"),
-        (0.34, 0.14, 0.32, 0.13, "Output", "Skeleton + pose + confidence + FPS\nProcessed video and dominant pose\nStreamlit dashboard"),
+        (0.01, 0.73, 0.17, 0.13, "Input", "Image upload\nVideo file\nWebcam stream"),
+        (0.21, 0.73, 0.18, 0.13, "Preprocessing", "Resize <= 960 px\nOptional Y-CLAHE\nBGR to RGB"),
+        (0.42, 0.73, 0.17, 0.13, "Pose", "MediaPipe Pose\n33 landmarks\nVisibility filter"),
+        (0.62, 0.73, 0.17, 0.13, "Features", "8 joint angles\n5 distances\n3 shape features"),
+        (0.82, 0.73, 0.17, 0.13, "Classifier", "Random Forest\nProbability vector\nMargin rejection"),
+        (0.08, 0.43, 0.22, 0.13, "Temporal", "Feature EMA\n5-frame probability mean\nFeedback hysteresis"),
+        (0.39, 0.43, 0.22, 0.13, "Motion", "Dense Farneback flow\nCamera compensation\nStability score"),
+        (0.70, 0.43, 0.22, 0.13, "Coaching", "Quality components\nCorrection rules\nBad-joint highlighting"),
+        (0.31, 0.14, 0.38, 0.13, "Output and Analytics", "Class + confidence + quality + stability\nHold time, pose durations and video summary"),
     ]
     for x, y, w, h, title, body in boxes:
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.012", facecolor=LIGHT, edgecolor=BLUE, linewidth=1.4))
         ax.text(x + 0.015, y + h - 0.028, title, fontsize=10, fontweight="bold", color=NAVY, va="top")
         ax.text(x + 0.015, y + h - 0.06, body, fontsize=8.4, color=DARK, va="top", linespacing=1.35)
     arrows = [
-        ((0.20, 0.785), (0.27, 0.785)),
-        ((0.47, 0.785), (0.54, 0.785)),
-        ((0.72, 0.785), (0.79, 0.785)),
-        ((0.87, 0.72), (0.40, 0.55)),
-        ((0.42, 0.485), (0.55, 0.485)),
-        ((0.675, 0.42), (0.50, 0.27)),
+        ((0.18, 0.795), (0.21, 0.795)),
+        ((0.39, 0.795), (0.42, 0.795)),
+        ((0.59, 0.795), (0.62, 0.795)),
+        ((0.79, 0.795), (0.82, 0.795)),
+        ((0.90, 0.73), (0.81, 0.56)),
+        ((0.50, 0.73), (0.50, 0.56)),
+        ((0.19, 0.43), (0.42, 0.27)),
+        ((0.50, 0.43), (0.50, 0.27)),
+        ((0.81, 0.43), (0.58, 0.27)),
     ]
     for start, end in arrows:
         ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=12, linewidth=1.4, color=TEAL))
     ax.text(
         0.0,
         0.04,
-        "The same RealTimePoseAnalyzer class is reused by still-image, uploaded-video, and webcam workflows. "
-        "This keeps feature extraction and feedback behavior broadly consistent across input modes.",
+        "RealTimePoseAnalyzer orchestrates the shared pipeline. Static images disable temporal and optical-flow modules; "
+        "video and webcam modes enable feature smoothing, probability smoothing, stability measurement and hold tracking.",
         fontsize=9.3,
         color="#52636F",
         va="bottom",
@@ -285,8 +290,8 @@ def feature_importance_page(report: Report):
         "contour compactness",
     ]
     values = np.array(
-        [0.020375, 0.012637, 0.073616, 0.094667, 0.106977, 0.079340, 0.119467, 0.105026,
-         0.094772, 0.067549, 0.065755, 0.059256, 0.084974, 0.005305, 0.005047, 0.005236]
+        [0.015975, 0.012161, 0.044510, 0.071902, 0.092203, 0.071021, 0.103877, 0.087971,
+         0.076011, 0.059554, 0.063549, 0.050579, 0.079957, 0.026070, 0.008836, 0.135824]
     )
     order = np.argsort(values)
     fig, ax = report.page("Feature Importance", "Results and Discussion")
@@ -298,10 +303,10 @@ def feature_importance_page(report: Report):
     chart.spines[["top", "right"]].set_visible(False)
     paragraph(
         ax,
-        "Knee angles, hip angles, shoulder angles, and normalized stance width dominate the current forest. The three "
-        "contour features collectively account for about 1.6% of impurity-based importance. This is evidence that the classifier "
-        "mostly relies on skeletal geometry, although impurity importance is not a causal measure and can distribute "
-        "credit unevenly among correlated features.",
+        "Resolution-normalized compactness is the strongest individual feature at 13.58%, followed by left-knee angle, "
+        "left-hip angle and right-knee angle. The three landmark-guided shape features contribute about 17.1% in total. "
+        "This supports the enhanced design: body shape now complements skeletal geometry instead of mostly reflecting "
+        "whole-scene edges. Impurity importance is descriptive rather than causal.",
         0.19,
         width=103,
         size=9.5,
@@ -318,10 +323,10 @@ def generate():
     y = 0.87
     y = paragraph(
         ax,
-        "This project is a desktop/browser-based computer-vision application that recognizes five yoga poses from "
-        "images, uploaded videos, or a live webcam. It estimates a single person's body landmarks using MediaPipe Pose, "
-        "converts selected landmarks into interpretable geometric and contour features, classifies the pose with a "
-        "Random Forest, and applies pose-specific rules to generate corrective feedback.",
+        "This project is an advanced browser-based computer-vision application that recognizes five yoga poses from images, "
+        "uploaded videos, or a live webcam. It combines MediaPipe landmarks, landmark-guided body-shape processing, a Random "
+        "Forest classifier, temporal probability filtering, dense optical flow, pose-quality scoring, persistent feedback, "
+        "hold timing and session analytics.",
         y,
     )
     y = heading(ax, "What the project currently does", y)
@@ -329,20 +334,20 @@ def generate():
         ax,
         [
             "Recognizes Downdog, Goddess, Plank, Tree, and Warrior II.",
-            "Draws the MediaPipe skeleton and displays class confidence and processing FPS.",
-            "Highlights joints associated with failed posture rules and returns short correction messages.",
-            "Processes complete videos frame by frame, counts detected poses, and exports an annotated MP4.",
-            "Presents saved model metrics and a confusion matrix in a Streamlit user interface.",
+            "Separates class confidence, alignment quality, motion stability and valid hold duration.",
+            "Rejects low-confidence or ambiguous inputs instead of forcing every frame into a supported class.",
+            "Measures residual body motion with dense Farneback optical flow and partial camera-motion compensation.",
+            "Produces component-level quality scores, persistent corrections, session summaries and annotated MP4 output.",
         ],
         y,
     )
     y = callout(
         ax,
         "Central audit finding",
-        "The updated model, feature_names.pkl, pose_samples.csv, metrics.pkl, and metrics.json now agree on the same "
-        "16-feature pipeline. The reported 97.73% held-out accuracy, 97.72% weighted F1, and confusion matrix were "
-        "independently reproduced from the saved model and the deterministic 80/20 split. The earlier artifact mismatch "
-        "has been resolved.",
+        "The enhanced model, feature schema, CSV and metrics remain synchronized. The reported 97.73% held-out accuracy "
+        "and 97.72% weighted F1 reproduce exactly. The new depth-12 forest makes landmark-guided compactness its most "
+        "important individual feature, while motion, quality and hold values intentionally remain runtime analytics rather "
+        "than classifier inputs because training uses static images.",
         y,
         height=0.17,
         color=RED,
@@ -350,10 +355,10 @@ def generate():
     y = heading(ax, "Overall assessment", y)
     paragraph(
         ax,
-        "The architecture is understandable, lightweight, and suitable for a student computer-vision project. Its strongest "
-        "design choice is the use of explicit body geometry, which supports explainable feedback. The regenerated artifacts "
-        "are internally consistent. The main remaining scientific limitations are the random image-level split, lack of an "
-        "independent participant test, and correction thresholds that have not been clinically or instructor validated.",
+        "The project has progressed from static recognition to multi-dimensional pose analysis. Its strongest design choice "
+        "is explicitly separating recognition, alignment quality, motion stability and hold validity. The main scientific "
+        "limitations remain the random image-level split, lack of an independent participant test, and heuristic thresholds "
+        "that have not been clinically or instructor validated.",
         y,
     )
     report.save(fig)
@@ -375,8 +380,9 @@ def generate():
             "Input: one RGB image, a decoded video stream, or webcam frames containing one visible person.",
             "Intermediate representation: MediaPipe's normalized x, y, z coordinates and landmark visibility values.",
             "Classification output: one of five pose labels plus Random Forest class probabilities.",
-            "Coaching output: threshold-based feedback for elbows, shoulders, hips, knees, ankles, and stance.",
-            "Visual output: body skeleton, red markers for problematic joints, confidence, FPS, and annotated video.",
+            "Analysis output: alignment quality, residual-motion stability, probability margin and valid hold duration.",
+            "Coaching output: persistent threshold-based feedback with component scores and problematic-joint highlighting.",
+            "Session output: pose counts, estimated pose durations, average quality/stability and longest valid hold.",
         ],
         y,
     )
@@ -386,7 +392,9 @@ def generate():
         [
             "Operate fast enough for interactive webcam use.",
             "Reduce sensitivity to camera distance through body-scale normalization.",
+            "Reduce background contamination using a landmark-guided person region.",
             "Reject frames in which important joints are insufficiently visible.",
+            "Avoid unstable decisions through feature, probability and feedback temporal filters.",
             "Support multiple media modes through one reusable analysis pipeline.",
             "Make the decision process more interpretable than a direct black-box image classifier.",
         ],
@@ -397,7 +405,8 @@ def generate():
         ax,
         "This is pose recognition and heuristic posture feedback, not medical diagnosis, rehabilitation assessment, or a "
         "replacement for qualified yoga instruction. It is designed for a single person and five static pose categories. "
-        "It does not model pose transitions, breathing, balance stability, pain, individual anatomy, or multiple people.",
+        "It estimates short-term visual stability, but does not clinically assess balance, breathing, pain, individual "
+        "anatomy, full pose transitions, or multiple people.",
         y,
     )
     report.save(fig)
@@ -441,9 +450,10 @@ def generate():
     y = heading(ax, "5. Temporal and multi-person methods", y)
     paragraph(
         ax,
-        "More advanced work uses recurrent, temporal convolution, transformer, or two-stream networks to model movement "
-        "across frames, and some systems support multiple people. The present project instead performs frame-level static "
-        "classification with a five-frame majority window, prioritizing simplicity and low latency over motion modeling.",
+        "More advanced work uses recurrent, temporal convolution, transformer, or two-stream networks to learn movement "
+        "across frames. This project retains a static-image classifier but adds temporal feature EMA, five-frame probability "
+        "averaging, feedback hysteresis and dense optical flow. It therefore models short-term stability without training a "
+        "sequence classifier.",
         y,
     )
     report.save(fig)
@@ -456,7 +466,7 @@ def generate():
         ["Template/angle rules", "Joint deviations", "Immediate explainable feedback", "Thresholds may not generalize"],
         ["Temporal model", "Frame sequences", "Captures transitions and motion", "Higher data and compute cost"],
         ["Wearable sensors", "IMU/orientation signals", "Works without camera visibility", "Requires extra hardware"],
-        ["This project", "Landmarks + contour + RF + rules", "Lightweight end-to-end app", "Only 5 poses; image-level split"],
+        ["This project", "Geometry + masked shape + RF + flow", "Interpretable multi-score analysis", "Only 5 poses; heuristic quality"],
     ]
     y = simple_table(ax, ["Method", "Representation", "Strength", "Limitation"], rows, y, [0.18, 0.22, 0.29, 0.31], 8.0)
     y = heading(ax, "Why this methodology is reasonable", y)
@@ -473,9 +483,9 @@ def generate():
     y = heading(ax, "Where it differs from stronger research systems", y)
     paragraph(
         ax,
-        "The system does not use participant-independent evaluation, expert correctness labels, learned posture quality scores, "
-        "temporal motion features, uncertainty calibration, or domain adaptation. Consequently, it should be described as a "
-        "functional prototype for recognition and heuristic coaching rather than a validated digital yoga instructor.",
+        "The system now includes temporal motion features, unknown-pose rejection and explicit quality/stability analytics. "
+        "However, quality is rule-based rather than learned from expert scores, probabilities are uncalibrated, and evaluation "
+        "is not participant-independent. It remains an advanced prototype rather than a validated digital yoga instructor.",
         y,
     )
     report.save(fig)
@@ -489,8 +499,10 @@ def generate():
         ax,
         [
             "Folders are mapped case-insensitively to five display labels through POSE_FOLDER_MAPPING.",
-            "OpenCV reads each supported image and converts BGR to RGB before MediaPipe inference.",
+            "Training images are resized with the same 960-pixel maximum width used at runtime.",
+            "OpenCV converts BGR to RGB before MediaPipe inference.",
             "Images without pose landmarks or without all required visible joints are skipped.",
+            "Landmarks define a dilated convex-hull person mask used during contour extraction.",
             "Accepted features, class label, and source path are saved to training/pose_samples.csv.",
             "The training function uses an 80/20 stratified random split with random_state=42.",
         ],
@@ -536,7 +548,7 @@ def generate():
         ax,
         [
             "Aspect-ratio resize: frames wider than 960 pixels are reduced with cv2.INTER_AREA.",
-            "Optional illumination correction: convert BGR to YCrCb, globally equalize only the luminance Y channel, merge, and return to BGR.",
+            "Optional illumination correction: convert BGR to YCrCb, apply CLAHE to luminance Y, merge, and return to BGR.",
             "Color conversion: BGR to RGB is required because OpenCV and MediaPipe use different channel conventions.",
             "The RGB array is marked non-writeable during inference as a small processing optimization.",
         ],
@@ -613,9 +625,9 @@ def generate():
     y = callout(
         ax,
         "Strength and limitation",
-        "The features are compact and interpretable, but they omit torso orientation, shoulder/hip tilt, foot direction, "
-        "left-right symmetry scores, landmark velocity, and explicit camera-view normalization. Several different postures "
-        "can share similar local angles.",
+        "The classifier features are compact and interpretable, but omit explicit torso rotation, shoulder/hip tilt, foot "
+        "direction and camera-view normalization. Motion is analysed separately at runtime through optical flow rather than "
+        "added to the static-image classifier.",
         y,
         height=0.135,
         color=ORANGE,
@@ -629,25 +641,26 @@ def generate():
         ["2", "CLAHE", "clipLimit=2.0, tiles=8x8", "Locally improve contrast for edge extraction."],
         ["3", "Gaussian blur", "5x5 kernel, sigma=0", "Suppress high-frequency noise before Canny."],
         ["4", "Canny edges", "thresholds 50 and 150", "Detect intensity discontinuities."],
-        ["5", "Contours", "RETR_EXTERNAL, CHAIN_APPROX_SIMPLE", "Find external edge components."],
-        ["6", "Largest contour", "max contour area", "Select one dominant shape candidate."],
-        ["7", "Shape descriptors", "area, perimeter, perimeter^2/area", "Add size and compactness cues."],
+        ["5", "Person mask", "landmark convex hull + dilation", "Restrict analysis to the body region."],
+        ["6", "Morphology", "open once; close twice", "Remove noise and connect edge gaps."],
+        ["7", "Contour", "largest external component", "Select the dominant body-region shape."],
+        ["8", "Descriptors", "normalized area/perimeter; compactness", "Represent pose silhouette."],
     ]
     y = simple_table(ax, ["#", "Technique", "Parameters", "Purpose"], steps, y, [0.06, 0.19, 0.30, 0.45], 7.8)
     y = heading(ax, "Feature scaling", y)
     y = paragraph(
         ax,
-        "Contour area is divided by 1000 and perimeter by 100; compactness is left unchanged. These are fixed numeric "
-        "rescalings, not true resolution normalization. Because the current training images are small while runtime frames "
-        "may be as wide as 960 pixels, contour features can shift substantially between training and deployment.",
+        "Area is divided by frame area and perimeter by frame diagonal, reducing resolution dependence. Compactness uses "
+        "perimeter squared divided by 4*pi*area, where a circle approaches 1 and elongated or irregular shapes are larger. "
+        "If body texture yields no Canny contour, the landmark person mask is used as a fallback.",
         y,
     )
     y = callout(
         ax,
-        "Technical caution",
-        "The largest external Canny contour is not necessarily the person's silhouette. It can be a background edge, image "
-        "border, mat, furniture, clothing boundary, or text. A segmentation mask from MediaPipe, foreground segmentation, or "
-        "a contour constrained by the landmark bounding box would be more defensible.",
+        "Why the enhancement matters",
+        "The previous whole-scene contour could select furniture, borders or text. Restricting edges to a dilated landmark "
+        "hull substantially reduces that risk and makes compactness the model's strongest individual feature. The mask is "
+        "still an approximation; semantic person segmentation would represent concave limb boundaries more accurately.",
         y,
         height=0.145,
         color=RED,
@@ -660,12 +673,13 @@ def generate():
     y = bullets(
         ax,
         [
-            "Build X from FEATURE_NAMES and y from pose_class.",
+            "Validate required CSV columns, coerce feature values to numeric and drop invalid rows.",
+            "Convert explicitly to NumPy arrays for stable local and Colab behavior.",
             "Create an 80/20 stratified train/test split with random_state=42.",
-            "Search Random Forest hyperparameters using five-fold shuffled StratifiedKFold.",
+            "Choose up to five stratified folds based on the smallest training class.",
             "Optimize weighted F1, which accounts for class support.",
             "Refit a new RandomForestClassifier with the selected parameters on the training partition.",
-            "Evaluate accuracy, weighted F1, weighted precision, weighted recall, class report, and confusion matrix.",
+            "Record evaluation metrics, sample counts and sorted impurity feature importance.",
             "Serialize the model, feature names, pickle metrics, JSON metrics, and feature CSV.",
         ],
         y,
@@ -684,9 +698,8 @@ def generate():
     y = heading(ax, "Deployed model inspection", y)
     y = paragraph(
         ax,
-        "The current yoga_rf_model.pkl contains 200 trees, max_depth=8, min_samples_split=2, min_samples_leaf=1, "
-        "max_features='sqrt', random_state=42, and class_weight='balanced'. All fitted trees reached the configured "
-        "maximum depth of 8.",
+        "The current yoga_rf_model.pkl contains 200 trees, max_depth=12, min_samples_split=2, min_samples_leaf=1, "
+        "max_features='sqrt', random_state=42, and class_weight='balanced'. The best cross-validated weighted F1 is 0.9630.",
         y,
     )
     y = callout(
@@ -710,9 +723,10 @@ def generate():
         ax,
         [
             "The 16-value feature vector is reshaped to one sample and passed to predict_proba.",
-            "The class with maximum probability is selected and its probability is shown as confidence.",
-            "For video/webcam, the last five labels are reduced by majority vote; the last five confidences are simply averaged.",
-            "Predictions below a 40% smoothed confidence threshold are hidden as low-confidence detections.",
+            "The predictor validates that the generated feature width matches model.n_features_in_.",
+            "Video/webcam features are filtered with an EMA using alpha=0.35 before prediction.",
+            "Complete class-probability vectors are averaged over five frames before selecting the displayed class.",
+            "Predictions are rejected below 45% confidence or below a 7-point top-versus-second probability margin.",
             "FPS is calculated as the reciprocal of wall-clock time since the previous processed frame.",
         ],
         y,
@@ -728,28 +742,151 @@ def generate():
     y = simple_table(ax, ["Pose", "Main thresholds in degrees unless noted"], rows, y, [0.23, 0.77], 8.2)
     y = paragraph(
         ax,
-        "Feedback messages are generated only after classification. Named bad joints are drawn as red circles over the "
-        "MediaPipe skeleton. Confidence below 45% triggers a generic visibility message inside the feedback engine, although "
-        "the analyzer's separate 40% gate means the two thresholds are not fully aligned.",
+        "Feedback messages are generated after a supported class is accepted. Named bad joints are drawn as red circles over "
+        "the skeleton. An error must persist for four frames before display and is cleared only after three absent frames, "
+        "reducing one-frame feedback flicker.",
         y,
     )
     y = callout(
         ax,
-        "Smoothing caveat",
-        "The averaged confidence may mix probabilities belonging to different predicted classes, while the majority label is "
-        "chosen separately. A better smoother would average the full probability vector per class and then select the maximum.",
+        "Why two temporal filters are used",
+        "Feature EMA reduces landmark-derived numeric jitter before classification, while probability averaging stabilizes "
+        "the class decision itself. Feedback hysteresis acts later and controls coaching-message flicker. These filters solve "
+        "different temporal problems and are disabled for single-image analysis.",
         y,
         height=0.13,
         color=ORANGE,
     )
     report.save(fig)
 
+    fig, ax = report.page("Dense Optical Flow and Stability", "Methodology")
+    y = 0.87
+    y = heading(ax, "Farneback dense optical flow", y)
+    y = paragraph(
+        ax,
+        "Consecutive video/webcam frames are converted to grayscale and blurred. Farneback optical flow estimates a "
+        "two-dimensional displacement vector per pixel using a three-level pyramid and 21-pixel window. It is disabled for "
+        "single images because motion requires at least two frames.",
+        y,
+        size=9.7,
+    )
+    y = heading(ax, "Person-region measurement and camera compensation", y)
+    y = bullets(
+        ax,
+        [
+            "Flow is computed over the frame, but motion statistics are measured only inside a dilated landmark person mask.",
+            "Median whole-frame flow approximates small camera translation and is subtracted to obtain residual body motion.",
+            "Optional sparse yellow arrows visualize residual vectors above a 0.7-pixel threshold.",
+        ],
+        y,
+        size=9.2,
+    )
+    y = heading(ax, "Derived motion indicators", y)
+    rows = [
+        ["Mean magnitude", "Average residual displacement inside the body mask"],
+        ["P90 and moving ratio", "High-motion level and fraction moving more than 0.75 px"],
+        ["Stability score", "100 * exp(-mean magnitude / 2.5)"],
+        ["Camera x/y", "Estimated global translation removed from flow"],
+    ]
+    y = simple_table(ax, ["Indicator", "Meaning"], rows, y, [0.31, 0.69], 8.2)
+    y = callout(
+        ax,
+        "Importance to this project",
+        "Landmarks describe posture; optical flow describes whether it is held steadily. It enables stability scoring and "
+        "valid-hold gating without changing the static-image classifier. Compensation is partial: rotation and zoom remain.",
+        y,
+        height=0.115,
+        color=TEAL,
+    )
+    report.save(fig)
+
+    fig, ax = report.page("Pose Quality and Corrective Feedback", "Methodology")
+    y = 0.87
+    y = heading(ax, "Confidence is not posture quality", y)
+    y = paragraph(
+        ax,
+        "Random Forest confidence estimates class belief: whether the geometry resembles a supported pose. Pose quality is a "
+        "separate 0-100 heuristic score that measures alignment against pose-specific target ranges. A highly confident "
+        "prediction can therefore receive a moderate quality score when the pose is recognizable but poorly aligned.",
+        y,
+    )
+    rows = [
+        ["Warrior II", "Front knee, rear leg, arm straightness, arm elevation"],
+        ["Tree", "Standing leg, foot-knee safety, torso openness, upper body"],
+        ["Plank", "Hip line, leg extension, arm support, body elongation"],
+        ["Downdog", "Inverted-V hip angle, arms, legs, silhouette compactness"],
+        ["Goddess", "Knee depth, stance width, hip opening, knee symmetry"],
+    ]
+    y = simple_table(ax, ["Pose", "Weighted quality components"], rows, y, [0.23, 0.77], 8.0)
+    y = heading(ax, "Scoring and feedback behavior", y)
+    y = bullets(
+        ax,
+        [
+            "Values inside a target interval score 100 and decline linearly outside a configured tolerance.",
+            "Minimum requirements decline below target; weighted components form the overall score.",
+            "Failed checks become instructions and named bad joints for visual highlighting.",
+            "Feedback needs four confirming frames and three clear frames before removal.",
+        ],
+        y,
+        size=9.1,
+    )
+    y = callout(
+        ax,
+        "Interpretation",
+        "Quality and corrections are interpretable engineering heuristics, not clinical measurements. Instructor-labelled "
+        "validation is required before claiming universally safe or correct form.",
+        y,
+        height=0.105,
+        color=ORANGE,
+    )
+    report.save(fig)
+
+    fig, ax = report.page("Hold Tracking and Session Analytics", "Methodology")
+    y = 0.87
+    y = heading(ax, "Valid-hold definition", y)
+    y = paragraph(
+        ax,
+        "A frame contributes to a continuous correct hold only when a supported pose is accepted, confidence is at least "
+        "45%, quality is at least 65/100 and stability is at least 60/100. This prevents recognition alone from earning hold "
+        "credit when alignment is weak or the user is moving substantially.",
+        y,
+    )
+    y = heading(ax, "Session statistics", y)
+    rows = [
+        ["Current hold", "Continuous valid duration for the current accepted pose"],
+        ["Longest hold", "Maximum valid hold observed during the session"],
+        ["Detected time", "Total elapsed time with any accepted pose"],
+        ["Pose durations", "Approximate elapsed time accumulated per class"],
+        ["Average quality", "Mean quality across accepted pose frames"],
+        ["Average stability", "Mean stability across accepted pose frames"],
+    ]
+    y = simple_table(ax, ["Metric", "Purpose"], rows, y, [0.30, 0.70], 8.2)
+    y = heading(ax, "Time handling", y)
+    y = paragraph(
+        ax,
+        "The tracker uses time.monotonic and clamps each update interval to at most one second so paused tabs or delayed "
+        "processing do not create unrealistic jumps. Video summaries combine these statistics with dominant pose, frame "
+        "counts, mean quality, mean stability and an annotated downloadable MP4.",
+        y,
+    )
+    y = callout(
+        ax,
+        "Offline-video limitation",
+        "Hold and pose-duration estimates currently follow processing wall-clock time rather than source-video timestamps. "
+        "They are meaningful for live sessions, but offline video duration should instead advance by 1/source_fps per frame "
+        "for reproducible timing independent of computer speed.",
+        y,
+        height=0.145,
+        color=RED,
+    )
+    report.save(fig)
+
     fig, ax = report.page("Application and Output Workflow", "Methodology")
     y = 0.87
     rows = [
-        ["Upload Image", "PIL decode -> BGR -> static pose analysis -> annotated image and probability chart"],
-        ["Upload Video", "Temporary input -> OpenCV frame loop -> MP4V writer -> dominant pose and frame counts"],
-        ["Real-Time Webcam", "streamlit-webrtc -> asynchronous frame callback -> annotated WebRTC frames"],
+        ["Upload Image", "Static classification, quality components and feedback; no temporal motion analysis"],
+        ["Upload Video", "Frame loop, optical flow, quality/stability summary, hold analytics and annotated MP4"],
+        ["Real-Time Webcam", "Asynchronous WebRTC frames with confidence, quality, stability, hold and feedback"],
         ["Model Info", "Load saved pickle metrics -> headline scores, classes, parameters, confusion matrix"],
     ]
     y = simple_table(ax, ["Mode", "Behavior"], rows, y, [0.22, 0.78], 8.4)
@@ -759,35 +896,36 @@ def generate():
         [
             "MediaPipe POSE_CONNECTIONS and default landmark drawing styles produce the body skeleton.",
             "Incorrect joints are emphasized by filled red circles with white outlines.",
-            "A black information panel contains pose name, confidence, FPS, and at most two feedback lines.",
+            "A translucent panel shows pose, confidence, quality, stability, FPS, hold time, flow and feedback.",
+            "Optional arrows display a sparse residual optical-flow field inside the person mask.",
             "No-pose frames receive a black warning banner asking the user to step back and face the camera.",
-            "Streamlit displays class probabilities as a bar chart and video pose counts as a frame-count chart.",
+            "Streamlit charts class probabilities, quality components, pose counts and estimated pose durations.",
         ],
         y,
     )
     y = heading(ax, "Generated repository outputs", y)
     y = paragraph(
         ax,
-        "Two processed portrait videos are stored: 141 frames at 25 FPS (5.64 seconds) and 137 frames at 30 FPS "
-        "(4.57 seconds), both at 1080 x 1920. The repository does not store their ground-truth labels or a quantitative "
-        "video evaluation, so they demonstrate output generation rather than accuracy.",
+        "Three processed videos are stored: two portrait clips of 141 frames at 25 FPS and 137 frames at 30 FPS, plus a "
+        "276-frame 3840 x 2160 clip at 25 FPS. They demonstrate annotated output and the enhanced pipeline, but no video "
+        "ground-truth labels are stored, so they are not quantitative accuracy evidence.",
         y,
     )
     y = heading(ax, "Software stack", y)
     paragraph(
         ax,
         "Python, OpenCV, MediaPipe 0.10.13, NumPy, pandas, scikit-learn, joblib, Pillow, Streamlit, streamlit-webrtc, "
-        "PyAV, and tqdm. The application syntax-compiles successfully in the inspected environment.",
+        "PyAV, tqdm and protobuf 4.25.8. A no-write AST syntax check passed for all 15 Python files.",
         y,
     )
     report.save(fig)
 
     verified_cm = [
         [28, 0, 0, 0, 0],
-        [0, 38, 0, 0, 1],
+        [0, 37, 0, 1, 1],
         [1, 0, 30, 0, 0],
         [0, 0, 0, 39, 0],
-        [0, 1, 0, 1, 37],
+        [0, 1, 0, 0, 38],
     ]
     confusion_page(
         report,
@@ -795,8 +933,8 @@ def generate():
         verified_cm,
         "16-feature model: 176-sample held-out test set",
         "The current model reports and independently reproduces accuracy 0.9773, weighted F1 0.9772, weighted precision "
-        "0.9775, weighted recall 0.9773, and cross-validated weighted F1 0.9614. Class F1 scores range from 0.9610 for "
-        "Warrior II to 0.9873 for Tree. Only four of 176 held-out images are misclassified.",
+        "0.9775, weighted recall 0.9773, and cross-validated weighted F1 0.9630. Class F1 scores range from 0.9610 for "
+        "Goddess to 0.9873 for Tree. Only four of 176 held-out images are misclassified.",
         "Blues",
     )
 
@@ -805,7 +943,7 @@ def generate():
     rows = [
         ["Dataset schema", "880 x 18; 16 numeric features", "Pass"],
         ["Feature/model width", "Saved list, metrics, and model all use 16", "Pass"],
-        ["Best parameters", "200 trees, depth 8, split 2, leaf 1", "Pass"],
+        ["Best parameters", "200 trees, depth 12, split 2, leaf 1", "Pass"],
         ["Held-out metrics", "Accuracy 0.9773; weighted F1 0.9772", "Pass"],
         ["Confusion matrix", "Exact match to metrics.json", "Pass"],
         ["Serialization", "Created with sklearn 1.9; inspected with 1.6.1", "Warning"],
@@ -814,10 +952,10 @@ def generate():
     y = heading(ax, "Per-class held-out performance", y)
     class_rows = [
         ["Downdog", "0.9655", "1.0000", "0.9825", "28"],
-        ["Goddess", "0.9744", "0.9744", "0.9744", "39"],
+        ["Goddess", "0.9737", "0.9487", "0.9610", "39"],
         ["Plank", "1.0000", "0.9677", "0.9836", "31"],
         ["Tree", "0.9750", "1.0000", "0.9873", "39"],
-        ["Warrior II", "0.9737", "0.9487", "0.9610", "39"],
+        ["Warrior II", "0.9744", "0.9744", "0.9744", "39"],
     ]
     y = simple_table(ax, ["Class", "Precision", "Recall", "F1", "Support"], class_rows, y, [0.28, 0.18, 0.18, 0.18, 0.18], 8.1)
     report.save(fig)
@@ -830,9 +968,9 @@ def generate():
         [
             "The current 16-feature model achieves 97.73% accuracy and 97.72% weighted F1 on the reproducible held-out partition.",
             "All model, feature, CSV, and metric artifacts now describe the same feature schema and training run.",
-            "Tree has the highest class F1 at 98.73%; Warrior II has the lowest at 96.10%, which is still strong on this split.",
+            "Tree has the highest class F1 at 98.73%; Goddess has the lowest at 96.10%, which remains strong on this split.",
             "Landmark extraction is substantially less reliable for Downdog and Plank, matching published observations that unusual horizontal poses are harder for body-joint localization.",
-            "The contour descriptors contribute little to the current forest and introduce resolution/background sensitivity.",
+            "Landmark-guided compactness is the strongest individual feature, showing that the improved shape pipeline now materially contributes to classification.",
         ],
         y,
     )
@@ -843,7 +981,8 @@ def generate():
             "The metric is valid for the deterministic random image split represented by the current CSV and model.",
             "It is not yet evidence of participant-independent or real-world webcam generalization.",
             "Images from the same person, web source, or near-duplicate sequence may appear in both training and test partitions.",
-            "Contour features are computed from unconstrained image edges and may differ strongly between dataset images and runtime frames.",
+            "The landmark convex hull reduces background contamination but does not equal a true semantic body silhouette.",
+            "Optical-flow stability and rule-based quality have no labelled ground-truth evaluation in the repository.",
             "The repository still lacks a permanent manifest tying the model to a git commit, library versions, data hashes, and saved split indices.",
         ],
         y,
@@ -867,29 +1006,31 @@ def generate():
         ax,
         [
             "A single reusable analyzer supports still images, uploaded videos, and a WebRTC webcam stream.",
-            "The model combines human-pose geometry with three classical contour descriptors in one feature vector.",
-            "Classification is connected to interpretable, pose-specific correction rules and visual bad-joint highlighting.",
+            "A landmark-guided convex-hull mask constrains morphology and contour descriptors to the estimated person region.",
+            "Recognition confidence is separated from alignment quality, optical-flow stability and valid hold duration.",
+            "Dense flow is person-restricted and partially camera-compensated before conversion to a stability index.",
+            "Classification is connected to component quality scores, persistent corrections and bad-joint highlighting.",
             "Body-scale normalized distances help bridge different camera distances without explicit camera calibration.",
-            "The UI exposes prediction probabilities, model metrics, dominant video pose, and downloadable annotated videos.",
+            "The UI exposes probabilities, motion metrics, pose durations, longest hold and downloadable annotated videos.",
         ],
         y,
     )
     y = heading(ax, "Academic novelty assessment", y)
     y = paragraph(
         ax,
-        "MediaPipe landmarks, angle features, Random Forest classification, temporal majority voting, and rule-based posture "
-        "correction are all established techniques. The project's contribution is primarily systems integration and "
-        "application engineering rather than a new pose-estimation or machine-learning algorithm.",
+        "MediaPipe landmarks, Random Forests, Farneback flow, EMA filtering and rule-based scoring are established techniques. "
+        "The project's contribution is their coherent integration into a lightweight five-dimensional analysis pipeline: "
+        "recognition, confidence, alignment quality, stability and hold duration.",
         y,
     )
     y = heading(ax, "How to make a stronger novelty claim", y)
     y = bullets(
         ax,
         [
-            "Replace unconstrained contours with a landmark-bounded or segmentation-based shape representation and quantify the improvement in an ablation study.",
+            "Compare the current landmark-hull contour against semantic person segmentation in a controlled ablation.",
             "Learn personalized safe ranges from instructor-labelled examples instead of fixed universal thresholds.",
             "Introduce viewpoint normalization or canonical skeleton alignment and compare it against the current geometry.",
-            "Model temporal stability and transitions with probability-vector smoothing or a lightweight sequence classifier.",
+            "Compare optical-flow stability with landmark-velocity and a lightweight learned sequence model.",
             "Create an uncertainty-aware reject mechanism calibrated on unseen participants and camera environments.",
         ],
         y,
@@ -911,10 +1052,12 @@ def generate():
         ["Single-person assumption", "MediaPipe Pose configuration does not handle multiple people."],
         ["View dependence", "Normalized image landmarks remain sensitive to camera angle and foreshortening."],
         ["Visibility bias", "Horizontal poses are rejected more often."],
-        ["Contour validity", "Largest Canny contour is not guaranteed to be the body."],
+        ["Person mask", "A dilated convex hull includes empty regions and misses concave body boundaries."],
         ["Feedback validity", "Thresholds are hand-written and not instructor or clinically validated."],
-        ["Confidence", "Probabilities are uncalibrated and smoothing mixes class confidence values."],
-        ["Performance evidence", "No measured webcam latency distribution or independent video accuracy."],
+        ["Confidence", "Random Forest probabilities and rejection thresholds are not calibrated."],
+        ["Optical flow", "Pixel motion depends on resolution/FPS; compensation handles translation only."],
+        ["Offline timing", "Hold duration uses processing time rather than source-video timestamps."],
+        ["Performance evidence", "No labelled stability, quality, webcam-latency or independent video benchmark."],
     ]
     y = simple_table(ax, ["Area", "Limitation"], rows, y, [0.27, 0.73], 7.8)
     y = heading(ax, "Safety and ethical considerations", y)
@@ -938,7 +1081,7 @@ def generate():
         [
             "Keep regenerating model, feature names, CSV, pickle metrics, and JSON metrics together in one training run.",
             "Write a manifest containing git commit, timestamp, feature count/order, model parameters, data hashes, split indices, library versions, and evaluation scores.",
-            "Make YogaPosePredictor validate model.n_features_in_ against the loaded feature-name list before inference.",
+            "Extend the existing model-width check to validate the exact ordered feature-name schema and model manifest.",
             "Make the UI load metrics associated with the selected model rather than a single global metrics file.",
             "Pin scikit-learn to the training version or retrain in the deployment environment to avoid pickle-version warnings.",
         ],
@@ -950,8 +1093,8 @@ def generate():
         [
             "Use subject/source-group splits and preserve a final untouched test set.",
             "Report macro F1, per-class recall, balanced accuracy, calibration, reject-rate coverage, and inference latency.",
-            "Evaluate still images and videos separately; include diverse real webcam users.",
-            "Perform ablations for angles, normalized distances, contour features, lighting enhancement, and smoothing.",
+            "Evaluate still images, videos, quality scores and stability scores separately with diverse real users.",
+            "Perform ablations for angles, distances, masked shape, CLAHE, EMA, probability smoothing and optical flow.",
         ],
         y,
     )
@@ -959,11 +1102,11 @@ def generate():
     y = bullets(
         ax,
         [
-            "Use MediaPipe segmentation or a landmark-bounded crop for body-shape descriptors.",
+            "Compare the current landmark hull with semantic segmentation for body-shape descriptors.",
             "Normalize skeleton translation, scale, orientation, and optional left-right mirroring.",
-            "Average class probability vectors over time, then classify; consider hysteresis to prevent flicker.",
             "Calibrate probabilities and choose the rejection threshold on validation data.",
             "Validate correction rules with qualified instructors and account for individual mobility and safe variations.",
+            "Drive offline session timing from frame timestamps and normalize flow by resolution and frame interval.",
         ],
         y,
     )
@@ -974,16 +1117,16 @@ def generate():
     y = paragraph(
         ax,
         "The project demonstrates a complete computer-vision application: image acquisition, preprocessing, pose landmark "
-        "detection, geometric and contour feature extraction, supervised classification, temporal smoothing, rule-based "
-        "feedback, skeleton visualization, video export, and a Streamlit interface.",
+        "detection, landmark-guided shape extraction, supervised classification, temporal smoothing, ambiguity rejection, "
+        "optical-flow stability, quality scoring, persistent feedback, hold analytics, video export and a Streamlit interface.",
         y,
     )
     y = paragraph(
         ax,
         "Its core computer-vision techniques are MediaPipe/BlazePose landmark estimation; BGR-RGB and YCrCb color conversion; "
-        "aspect-ratio resizing; optional luminance histogram equalization; visibility filtering; 3D-like joint-angle geometry; "
-        "Euclidean distance normalization; CLAHE; Gaussian smoothing; Canny edge detection; external contour extraction; "
-        "area, perimeter, and compactness descriptors; and frame-level visual annotation.",
+        "aspect-ratio resizing; luminance CLAHE; visibility filtering; 3D-like joint geometry; Euclidean normalization; "
+        "landmark convex hulls; dilation; Gaussian smoothing; Canny edges; morphological opening/closing; normalized shape "
+        "descriptors; feature EMA; probability averaging; feedback hysteresis; and dense Farneback optical flow.",
         y,
     )
     y = paragraph(
@@ -997,11 +1140,11 @@ def generate():
     y = heading(ax, "Final judgment", y)
     y = callout(
         ax,
-        "A strong prototype with verified repository-level results",
+        "An advanced multi-signal prototype with verified classification results",
         "The project has a clear educational architecture and several good engineering choices, especially interpretable "
-        "geometry and reusable multimodal processing. The regenerated artifacts are now internally consistent. Evaluation "
-        "on unseen participants and environments would make it a much more credible yoga recognition study. Instructor-validated feedback "
-        "would be required before presenting it as a reliable posture-correction system.",
+        "geometry, landmark-guided shape, explicit uncertainty rejection and the separation of quality from stability. "
+        "Classification artifacts are consistent, but quality and motion analytics still need labelled validation on unseen "
+        "participants. Instructor validation is required before presenting it as a reliable posture-correction system.",
         y,
         height=0.17,
         color=TEAL,
@@ -1009,31 +1152,55 @@ def generate():
     y = heading(ax, "Suggested one-sentence project description", y)
     paragraph(
         ax,
-        "A real-time, single-person yoga pose recognition prototype that combines MediaPipe body landmarks, engineered "
-        "geometric and contour features, Random Forest classification, and rule-based visual posture feedback across image, "
-        "video, and webcam inputs.",
+        "A real-time single-person yoga analysis system combining MediaPipe geometry, landmark-guided shape features, Random "
+        "Forest recognition, temporal uncertainty filtering, optical-flow stability, heuristic quality scoring and hold analytics.",
         y,
     )
     report.save(fig)
 
-    fig, ax = report.page("Repository Map", "Appendix")
+    fig, ax = report.page("Repository Map: Core Modules", "Appendix")
     y = 0.87
     rows = [
-        ["app.py", "Streamlit UI, mode selection, uploads, webcam, and metrics dashboard"],
-        ["training/train_model.py", "Dataset extraction, split, grid search, evaluation, serialization"],
-        ["src/config.py", "Paths, classes, supported extensions, 16-feature schema"],
-        ["src/pose_detector.py", "Resize, lighting enhancement, MediaPipe construction and inference"],
-        ["src/feature_extractor.py", "Angles, distances, visibility, CLAHE/Canny/contour features"],
-        ["src/predictor.py", "Joblib model loading, prediction, confidence dictionary"],
-        ["src/feedback_engine.py", "Pose-specific threshold rules and feedback messages"],
-        ["src/drawing_utils.py", "Skeleton, bad-joint markers, label box, warning banner"],
-        ["src/video_processor.py", "Frame processing, smoothing, thresholding, MP4 writing"],
+        ["app.py", "Advanced Streamlit UI for image, video, webcam, metrics and analytics"],
+        ["training/train_model.py", "Consistent extraction, cleaning, grid search, evaluation and serialization"],
+        ["src/config.py", "Feature schema plus confidence, temporal and hold thresholds"],
+        ["src/pose_detector.py", "Resize, Y-channel CLAHE, MediaPipe construction and inference"],
+        ["src/cv_utils.py", "Landmark person mask, morphology and contour selection"],
+        ["src/feature_extractor.py", "Angles, distances and normalized landmark-guided shape features"],
+        ["src/temporal.py", "Feature EMA, probability averaging and feedback hysteresis"],
+        ["src/motion_analyzer.py", "Dense Farneback flow, camera compensation and stability"],
+        ["src/quality_engine.py", "Pose-specific weighted alignment-quality scoring"],
+        ["src/session_analytics.py", "Hold validation, pose durations and session aggregates"],
+    ]
+    simple_table(ax, ["Path", "Responsibility"], rows, y, [0.34, 0.66], 7.8)
+    report.save(fig)
+
+    fig, ax = report.page("Repository Map: Runtime and Artifacts", "Appendix")
+    y = 0.87
+    rows = [
+        ["src/feedback_engine.py", "Pose-specific correction rules and named bad joints"],
+        ["src/drawing_utils.py", "Skeleton, flow-compatible overlay, metrics and warnings"],
+        ["src/video_processor.py", "End-to-end orchestration and annotated MP4 summaries"],
         ["YogaPoses/", "988 local RGB images across five class folders"],
         ["training/pose_samples.csv", "880 rows with the current 16-feature extraction"],
         ["models/", "Random Forest, feature names, pickle metrics, and JSON metrics"],
-        ["outputs/processed_videos/", "Two example annotated MP4 outputs"],
+        ["outputs/processed_videos/", "Three example annotated MP4 outputs"],
     ]
-    simple_table(ax, ["Path", "Responsibility"], rows, y, [0.34, 0.66], 7.7)
+    simple_table(ax, ["Path", "Responsibility"], rows, y, [0.34, 0.66], 8.1)
+    y = 0.38
+    y = heading(ax, "Artifact relationships", y)
+    bullets(
+        ax,
+        [
+            "FEATURE_NAMES defines the exact 16-value classifier input order.",
+            "The CSV, feature_names.pkl, model input width and metrics feature list agree.",
+            "Motion, quality, feedback persistence and hold values are runtime analytics and are not Random Forest inputs.",
+            "Processed videos are demonstrations; they do not provide labelled video accuracy evidence.",
+        ],
+        y,
+        width=98,
+        size=9.0,
+    )
     report.save(fig)
 
     fig, ax = report.page("References and Evidence", "References")
@@ -1048,24 +1215,40 @@ def generate():
         "[7] Yoga Pose Estimation and Feedback Generation Using Deep Learning (2022). https://pmc.ncbi.nlm.nih.gov/articles/PMC8970937/",
         "[8] Breiman, L. (2001). Random Forests. Machine Learning 45, 5-32. https://doi.org/10.1023/A:1010933404324",
         "[9] Niharika Pandit. Yoga Poses Dataset, Kaggle. https://www.kaggle.com/datasets/niharika41298/yoga-poses-dataset",
-        "[10] Repository evidence: source code, README, model files, metrics.json, pose_samples.csv, local image folders, and generated videos inspected on 8 June 2026.",
+        "[10] Repository evidence: source code, model files, metrics.json, pose_samples.csv, local image folders, and generated videos inspected on 10 June 2026.",
     ]
     for ref in refs:
         y = paragraph(ax, ref, y, width=105, size=8.5, gap=0.014)
+    report.save(fig)
+
+    fig, ax = report.page("Evidence and Verification", "References")
+    y = 0.87
     y = heading(ax, "Evidence classification used in this report", y, size=11.5)
-    bullets(
+    y = bullets(
         ax,
         [
             "Implemented behavior: verified directly from current source code.",
             "Artifact facts: measured from local files and serialized model metadata.",
             "Current performance: independently reproduced on the deterministic 176-image held-out partition.",
             "Artifact consistency: checked across model input width, feature names, CSV columns, parameters, and confusion matrix.",
+            "Runtime behavior: smoke-tested on one image per class and consecutive video frames with optical flow enabled.",
             "Literature context: summarized from the cited primary papers, official documentation, and dataset page.",
+            "Scope: the 97.73% score validates classification; quality, stability, hold validity and video timing remain heuristic outputs without expert ground truth.",
         ],
         y,
         width=98,
-        size=8.6,
+        size=9.1,
     )
+    y = heading(ax, "Verification performed", y, size=11.5)
+    rows = [
+        ["Model schema", "16 saved names = 16 CSV features = model input width"],
+        ["Parameters", "200 trees, depth 12, balanced weighting"],
+        ["Metrics", "Accuracy, weighted F1 and confusion matrix reproduced"],
+        ["Runtime flow", "Images plus consecutive frames tested with temporal and optical-flow modules"],
+        ["Code", "No-write AST syntax check passed for all 15 Python files"],
+        ["PDF", "Structure, extracted text and representative pages verified"],
+    ]
+    y = simple_table(ax, ["Check", "Result"], rows, y, [0.28, 0.72], 8.2)
     report.save(fig)
 
     report.close()

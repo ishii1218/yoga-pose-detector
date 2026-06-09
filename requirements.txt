@@ -9,3 +9,4 @@ joblib
 Pillow
 av
 tqdm
+protobuf==4.25.8
