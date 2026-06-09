@@ -1,15 +1,15 @@
 {
   "best_params": {
-    "max_depth": 16,
+    "max_depth": 8,
     "min_samples_leaf": 1,
-    "min_samples_split": 5,
-    "n_estimators": 100
+    "min_samples_split": 2,
+    "n_estimators": 200
   },
-  "best_cv_f1_weighted": 0.9657891612744013,
-  "accuracy": 0.9715909090909091,
-  "f1_weighted": 0.9715148532360911,
-  "precision_weighted": 0.9720421145186539,
-  "recall_weighted": 0.9715909090909091,
+  "best_cv_f1_weighted": 0.9614238084179968,
+  "accuracy": 0.9772727272727273,
+  "f1_weighted": 0.9772012716077082,
+  "precision_weighted": 0.9774611759610626,
+  "recall_weighted": 0.9772727272727273,
   "classification_report": {
     "Downdog": {
       "precision": 0.9655172413793104,
@@ -18,9 +18,9 @@
       "support": 28.0
     },
     "Goddess": {
-      "precision": 0.9736842105263158,
-      "recall": 0.9487179487179487,
-      "f1-score": 0.961038961038961,
+      "precision": 0.9743589743589743,
+      "recall": 0.9743589743589743,
+      "f1-score": 0.9743589743589743,
       "support": 39.0
     },
     "Plank": {
@@ -30,9 +30,9 @@
       "support": 31.0
     },
     "Tree": {
-      "precision": 0.9512195121951219,
+      "precision": 0.975,
       "recall": 1.0,
-      "f1-score": 0.975,
+      "f1-score": 0.9873417721518988,
       "support": 39.0
     },
     "Warrior II": {
@@ -41,17 +41,17 @@
       "f1-score": 0.961038961038961,
       "support": 39.0
     },
-    "accuracy": 0.9715909090909091,
+    "accuracy": 0.9772727272727273,
     "macro avg": {
-      "precision": 0.9728210349254128,
-      "recall": 0.9730355665839537,
-      "f1-score": 0.9726281239611698,
+      "precision": 0.9777120852529201,
+      "recall": 0.9781637717121588,
+      "f1-score": 0.977760481055552,
       "support": 176.0
     },
     "weighted avg": {
-      "precision": 0.9720421145186539,
-      "recall": 0.9715909090909091,
-      "f1-score": 0.9715148532360911,
+      "precision": 0.9774611759610626,
+      "recall": 0.9772727272727273,
+      "f1-score": 0.9772012716077082,
       "support": 176.0
     }
   },
@@ -65,9 +65,9 @@
     ],
     [
       0,
-      37,
+      38,
       0,
-      1,
+      0,
       1
     ],
     [
@@ -112,6 +112,9 @@
     "left_hip_knee_dist_norm",
     "right_hip_knee_dist_norm",
     "left_heel_right_knee_dist_norm",
-    "right_heel_left_knee_dist_norm"
+    "right_heel_left_knee_dist_norm",
+    "silhouette_area",
+    "silhouette_perimeter",
+    "silhouette_compactness"
   ]
 }

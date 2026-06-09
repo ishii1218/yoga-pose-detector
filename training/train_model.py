@@ -11,8 +11,6 @@ import joblib
 import mediapipe as mp
 import numpy as np
 import pandas as pd
-from src.config import FEATURE_NAMES, FEATURE_NAMES_PATH, IMAGE_EXTENSIONS, METRICS_PATH, POSE_FOLDER_MAPPING
-from src.feature_extractor import construct_feature_vector, extract_cv_features
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, precision_score, recall_score
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
@@ -24,7 +22,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.config import FEATURE_NAMES, FEATURE_NAMES_PATH, IMAGE_EXTENSIONS, METRICS_PATH, POSE_FOLDER_MAPPING
-from src.feature_extractor import construct_feature_vector
+from src.feature_extractor import construct_feature_vector, extract_cv_features
 
 def _get_mp_pose():
     from mediapipe.python.solutions import pose
@@ -98,8 +96,16 @@ def train_model(df: pd.DataFrame, output_model_path: Path) -> Dict:
     if df.empty:
         raise RuntimeError("No valid pose samples were extracted. Check dataset path and image quality.")
 
-    X = df[FEATURE_NAMES].values
-    y = df["pose_class"].values
+    required_columns = [*FEATURE_NAMES, "pose_class"]
+    missing_columns = [column for column in required_columns if column not in df.columns]
+    if missing_columns:
+        raise ValueError(f"Training data is missing required columns: {', '.join(missing_columns)}")
+
+    X = df[FEATURE_NAMES].apply(pd.to_numeric, errors="raise").to_numpy(dtype=np.float64)
+    y = df["pose_class"].astype(str).to_numpy(dtype=str)
+
+    if not np.isfinite(X).all():
+        raise ValueError("Training features contain missing or non-finite values.")
 
     X_train, X_test, y_train, y_test = train_test_split(
         X,
