@@ -22,20 +22,16 @@ st.set_page_config(
     layout="wide",
 )
 
-
 @st.cache_resource
 def load_predictor(model_path: str):
     return YogaPosePredictor(model_path)
 
-
 def bgr_to_rgb(frame_bgr: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
-
 
 def pil_to_bgr(image: Image.Image) -> np.ndarray:
     rgb = np.array(image.convert("RGB"))
     return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-
 
 def show_prediction_panel(info: dict, show_stability: bool = True):
     pose = info.get("display_pose") or info.get("pose") or "Not detected"
