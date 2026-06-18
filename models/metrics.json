@@ -1,15 +1,15 @@
 {
   "best_params": {
-    "max_depth": 12,
+    "max_depth": 8,
     "min_samples_leaf": 1,
     "min_samples_split": 2,
     "n_estimators": 200
   },
-  "best_cv_f1_weighted": 0.9630201532151409,
-  "accuracy": 0.9772727272727273,
-  "f1_weighted": 0.977201271607708,
-  "precision_weighted": 0.9774611759610625,
-  "recall_weighted": 0.9772727272727273,
+  "best_cv_f1_weighted": 0.9544353402673138,
+  "accuracy": 0.9715909090909091,
+  "f1_weighted": 0.9715148532360911,
+  "precision_weighted": 0.9720421145186539,
+  "recall_weighted": 0.9715909090909091,
   "classification_report": {
     "Downdog": {
       "precision": 0.9655172413793104,
@@ -30,28 +30,28 @@
       "support": 31.0
     },
     "Tree": {
-      "precision": 0.975,
+      "precision": 0.9512195121951219,
       "recall": 1.0,
-      "f1-score": 0.9873417721518988,
+      "f1-score": 0.975,
       "support": 39.0
     },
     "Warrior II": {
-      "precision": 0.9743589743589743,
-      "recall": 0.9743589743589743,
-      "f1-score": 0.9743589743589743,
+      "precision": 0.9736842105263158,
+      "recall": 0.9487179487179487,
+      "f1-score": 0.961038961038961,
       "support": 39.0
     },
-    "accuracy": 0.9772727272727273,
+    "accuracy": 0.9715909090909091,
     "macro avg": {
-      "precision": 0.9777120852529201,
-      "recall": 0.9781637717121588,
-      "f1-score": 0.9777604810555521,
+      "precision": 0.9728210349254128,
+      "recall": 0.9730355665839537,
+      "f1-score": 0.9726281239611698,
       "support": 176.0
     },
     "weighted avg": {
-      "precision": 0.9774611759610625,
-      "recall": 0.9772727272727273,
-      "f1-score": 0.977201271607708,
+      "precision": 0.9720421145186539,
+      "recall": 0.9715909090909091,
+      "f1-score": 0.9715148532360911,
       "support": 176.0
     }
   },
@@ -88,8 +88,8 @@
       0,
       1,
       0,
-      0,
-      38
+      1,
+      37
     ]
   ],
   "classes": [
@@ -118,22 +118,22 @@
     "silhouette_compactness"
   ],
   "feature_importance": {
-    "silhouette_compactness": 0.13582388849561303,
-    "left_knee_angle": 0.10387670832942059,
-    "left_hip_angle": 0.09220324731024629,
-    "right_knee_angle": 0.08797138619460863,
-    "right_heel_left_knee_dist_norm": 0.07995724070525924,
-    "stance_width_norm": 0.07601112407402681,
-    "right_shoulder_angle": 0.07190225676346561,
-    "right_hip_angle": 0.07102059321710055,
-    "right_hip_knee_dist_norm": 0.0635492397342774,
-    "left_hip_knee_dist_norm": 0.05955362023504576,
-    "left_heel_right_knee_dist_norm": 0.050579468477911255,
-    "left_shoulder_angle": 0.04450975148984684,
-    "silhouette_area": 0.026069951476345502,
-    "left_elbow_angle": 0.015974531509483882,
-    "right_elbow_angle": 0.012161454295711851,
-    "silhouette_perimeter": 0.008835537691636888
+    "silhouette_compactness": 0.12048348649666886,
+    "left_knee_angle": 0.10053532154398638,
+    "right_knee_angle": 0.09169229616518135,
+    "left_hip_angle": 0.08954239089340661,
+    "stance_width_norm": 0.08051808833333592,
+    "right_heel_left_knee_dist_norm": 0.07795278224063655,
+    "right_shoulder_angle": 0.07715467396475237,
+    "right_hip_angle": 0.06691297010006703,
+    "left_hip_knee_dist_norm": 0.06314680156149673,
+    "right_hip_knee_dist_norm": 0.0615508655067979,
+    "left_heel_right_knee_dist_norm": 0.054790518556477,
+    "left_shoulder_angle": 0.05395269060990892,
+    "silhouette_area": 0.024801659724471688,
+    "left_elbow_angle": 0.015812114212410053,
+    "right_elbow_angle": 0.01240486158814551,
+    "silhouette_perimeter": 0.008748478502257179
   },
   "valid_samples": 880,
   "training_samples": 704,

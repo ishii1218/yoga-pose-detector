@@ -1,12 +1,17 @@
 from __future__ import annotations
 
-from typing import Dict, Iterable, List, Optional, Sequence
+from typing import Dict, Iterable, List, MutableMapping, Optional, Sequence
 
 import cv2
 import numpy as np
 
 from src.config import FEATURE_NAMES
-from src.cv_utils import clean_binary_mask, landmark_person_mask, largest_external_contour
+from src.cv_utils import (
+    clean_binary_mask,
+    landmark_person_masks,
+    largest_external_contour,
+    visible_landmark_hull,
+)
 
 
 def _get_mp_pose():
@@ -79,7 +84,11 @@ def landmarks_are_visible(
     return all(get_landmark_visibility(landmarks, item) >= min_visibility for item in required_landmarks)
 
 
-def extract_cv_features(frame_bgr: np.ndarray, landmarks=None) -> List[float]:
+def extract_cv_features(
+    frame_bgr: np.ndarray,
+    landmarks=None,
+    debug_images: Optional[MutableMapping[str, np.ndarray]] = None,
+) -> List[float]:
     """Extract resolution-normalized classical-CV shape features.
 
     Pipeline:
@@ -104,18 +113,56 @@ def extract_cv_features(frame_bgr: np.ndarray, landmarks=None) -> List[float]:
     blurred = cv2.GaussianBlur(enhanced, (5, 5), 0)
     edges = cv2.Canny(blurred, 50, 150)
 
-    person_mask = landmark_person_mask(frame_bgr.shape, landmarks, min_visibility=0.15)
+    hull_mask, person_mask = landmark_person_masks(
+        frame_bgr.shape,
+        landmarks,
+        min_visibility=0.15,
+        dilation_pixels=35,
+    )
+    masked_edges = edges.copy()
     if np.any(person_mask):
-        edges = cv2.bitwise_and(edges, person_mask)
+        masked_edges = cv2.bitwise_and(masked_edges, person_mask)
 
     # Connect fragmented body edges and suppress isolated noise.
-    edges = clean_binary_mask(edges, kernel_size=5, opening_iterations=1, closing_iterations=2)
-    contour = largest_external_contour(edges)
+    cleaned_edges = clean_binary_mask(
+        masked_edges,
+        kernel_size=5,
+        opening_iterations=1,
+        closing_iterations=2,
+    )
+    contour = largest_external_contour(cleaned_edges)
 
     # Fallback: use the landmark-guided region itself when body texture produces
     # too few reliable Canny edges (for example, plain clothing or low contrast).
+    used_mask_fallback = False
     if contour is None and np.any(person_mask):
         contour = largest_external_contour(person_mask)
+        used_mask_fallback = contour is not None
+
+    if debug_images is not None:
+        debug_images["05_grayscale"] = gray
+        debug_images["06_clahe"] = enhanced
+        debug_images["07_gaussian_blur"] = blurred
+        debug_images["08_canny_edges"] = edges
+
+        hull_image = frame_bgr.copy()
+        hull = visible_landmark_hull(frame_bgr.shape, landmarks, min_visibility=0.15)
+        if hull is not None:
+            hull_fill = frame_bgr.copy()
+            cv2.fillConvexPoly(hull_fill, hull, (255, 120, 0))
+            hull_image = cv2.addWeighted(hull_fill, 0.30, hull_image, 0.70, 0)
+            cv2.drawContours(hull_image, [hull], -1, (255, 0, 0), 3)
+        debug_images["09_convex_hull_overlay"] = hull_image
+        debug_images["10_convex_hull_mask_before_dilation"] = hull_mask
+        debug_images["11_dilated_person_mask_25px"] = person_mask
+        debug_images["12_edges_inside_dilated_mask"] = masked_edges
+        debug_images["13_morphology_cleaned_edges"] = cleaned_edges
+
+        contour_image = frame_bgr.copy()
+        if contour is not None:
+            color = (0, 165, 255) if used_mask_fallback else (0, 255, 0)
+            cv2.drawContours(contour_image, [contour], -1, color, 2)
+        debug_images["14_selected_contour"] = contour_image
 
     if contour is None:
         return [0.0, 0.0, 0.0]

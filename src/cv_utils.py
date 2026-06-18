@@ -6,22 +6,15 @@ import cv2
 import numpy as np
 
 
-def landmark_person_mask(
+def visible_landmark_hull(
     frame_shape,
     landmarks,
     min_visibility: float = 0.20,
-    dilation_pixels: int = 25,
-) -> np.ndarray:
-    """Create an approximate person mask from visible pose landmarks.
-
-    The mask is based on the convex hull of visible landmarks and is dilated to
-    include limbs near the hull boundary. It is not a semantic-segmentation mask,
-    but it is substantially safer than selecting contours from the entire scene.
-    """
+):
+    """Return the convex hull of visible pose landmarks, or None."""
     height, width = frame_shape[:2]
-    mask = np.zeros((height, width), dtype=np.uint8)
     if landmarks is None:
-        return mask
+        return None
 
     points = []
     for landmark in landmarks:
@@ -33,17 +26,54 @@ def landmark_person_mask(
         points.append([x, y])
 
     if len(points) < 3:
-        return mask
+        return None
 
-    hull = cv2.convexHull(np.asarray(points, dtype=np.int32))
-    cv2.fillConvexPoly(mask, hull, 255)
+    return cv2.convexHull(np.asarray(points, dtype=np.int32))
+
+
+def landmark_person_mask(
+    frame_shape,
+    landmarks,
+    min_visibility: float = 0.20,
+    dilation_pixels: int = 80,
+) -> np.ndarray:
+    """Create an approximate person mask from visible pose landmarks.
+
+    The mask is based on the convex hull of visible landmarks and is dilated to
+    include limbs near the hull boundary. It is not a semantic-segmentation mask,
+    but it is substantially safer than selecting contours from the entire scene.
+    """
+    _, dilated_mask = landmark_person_masks(
+        frame_shape,
+        landmarks,
+        min_visibility=min_visibility,
+        dilation_pixels=dilation_pixels,
+    )
+    return dilated_mask
+
+
+def landmark_person_masks(
+    frame_shape,
+    landmarks,
+    min_visibility: float = 0.20,
+    dilation_pixels: int = 35,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the raw convex-hull mask and its dilated person mask."""
+    height, width = frame_shape[:2]
+    hull_mask = np.zeros((height, width), dtype=np.uint8)
+    hull = visible_landmark_hull(frame_shape, landmarks, min_visibility)
+    if hull is None:
+        return hull_mask, hull_mask.copy()
+
+    cv2.fillConvexPoly(hull_mask, hull, 255)
+    dilated_mask = hull_mask.copy()
 
     if dilation_pixels > 0:
         kernel_size = max(3, dilation_pixels | 1)
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kernel_size, kernel_size))
-        mask = cv2.dilate(mask, kernel, iterations=1)
+        dilated_mask = cv2.dilate(dilated_mask, kernel, iterations=1)
 
-    return mask
+    return hull_mask, dilated_mask
 
 
 def largest_external_contour(binary_image: np.ndarray):

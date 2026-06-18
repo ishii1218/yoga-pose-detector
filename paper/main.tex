@@ -1,0 +1,393 @@
+\documentclass[10pt]{article}
+
+\usepackage[letterpaper,top=0.68in,bottom=0.72in,left=0.65in,right=0.65in,columnsep=0.24in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[font=small,labelfont=bf]{caption}
+
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{2em}
+
+\newcolumntype{Y}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\systemname}{Yoga Pose Analyzer}
+
+\title{\vspace{-1.0em}\textbf{An Interpretable Monocular Vision System for Yoga Pose Recognition, Stability Analysis, and Corrective Feedback}}
+
+% Replace the author and affiliation fields before submission.
+\author{
+\begin{tabular}{cc}
+\begin{minipage}{0.45\textwidth}
+\centering
+I.U. Madakaladeniya\\
+\small Department of Computer Engineering\\
+\small University of Ruhuna\\
+\small Galle, Sri Lanka\\
+\small email@example.com
+\end{minipage}
+\vspace{1.2em}
+&
+\begin{minipage}{0.45\textwidth}
+\centering
+S.A. Wijesinghe\\
+\small Department of Computer Engineering\\
+\small University of Ruhuna\\
+\small Galle, Sri Lanka\\
+\small email@example.com
+\end{minipage}
+\\[1.2em]
+\begin{minipage}{0.45\textwidth}
+\centering
+P.A.G.N. Rathnaweera\\
+\small Department of Computer Engineering\\
+\small University of Ruhuna\\
+\small Galle, Sri Lanka\\
+\small email@example.com
+\end{minipage}
+&
+\begin{minipage}{0.45\textwidth}
+\centering
+H.G.R. Achintha\\
+\small Department of Computer Engineering\\
+\small University of Ruhuna\\
+\small Galle, Sri Lanka\\
+\small email@example.com
+\end{minipage}
+\end{tabular}
+}
+
+\date{}
+
+\begin{document}
+\twocolumn[
+\begin{@twocolumnfalse}
+\maketitle
+\vspace{-1.2em}
+\end{@twocolumnfalse}
+]
+% \begin{abstract}
+% Camera-based yoga assistants often address only one part of the problem: image classification, skeletal pose recognition, or rule-based correction. This paper presents an interpretable monocular system that combines these functions in a single browser-accessible pipeline. MediaPipe Pose supplies 33 normalized body landmarks. From these landmarks, the system constructs eight joint angles, five body-scale-normalized distances, and three landmark-guided silhouette descriptors. The silhouette branch uses a visible-landmark convex hull, a 35-pixel dilation, contrast enhancement, edge detection, morphology, and largest-contour analysis to reduce background contamination. A class-balanced Random Forest recognizes five poses, while confidence and top-class-margin thresholds reject uncertain predictions. For video and webcam input, exponential feature smoothing, short-window probability averaging, body-masked dense optical flow, feedback persistence, and hold-time tracking provide short-term temporal analysis without training a sequence model.
+
+% The local dataset contains 988 images, of which 880 passed pose and visibility filtering. On a stratified image-level holdout of 176 samples, the hybrid classifier achieved 97.16\% accuracy (95\% Wilson interval: 93.52--98.78\%) and a weighted F1-score of 97.15\%. An ablation found 97.73\% for geometry alone and 67.05\% for silhouette features alone; the one-sample difference between geometry and the hybrid was not significant under an exact McNemar test ($p=1.0$). The result shows that shape is informative but does not yet establish an accuracy gain from feature fusion. The correction, quality, stability, and hold scores remain engineering heuristics rather than clinically validated measures. The study therefore positions the system as a reproducible, interpretable prototype and identifies participant-independent evaluation and expert-labelled correction data as the next requirements for publication-grade validation.
+% \end{abstract}
+
+% \noindent\textbf{Keywords:} yoga pose recognition, human pose estimation, MediaPipe, Random Forest, corrective feedback, optical flow, interpretable computer vision
+% \vspace{0.8em}
+\noindent\textbf{\textit{Abstract---}}
+\textit{Camera-based yoga assistants often address only one part of the problem: image classification, skeletal pose recognition, or rule-based correction. This paper presents an interpretable monocular system that combines these functions in a single browser-accessible pipeline. MediaPipe Pose supplies 33 normalized body landmarks. From these landmarks, the system constructs eight joint angles, five body-scale-normalized distances, and three landmark-guided silhouette descriptors. The silhouette branch uses a visible-landmark convex hull, a 35-pixel dilation, contrast enhancement, edge detection, morphology, and largest-contour analysis to reduce background contamination. A class-balanced Random Forest recognizes five poses, while confidence and top-class-margin thresholds reject uncertain predictions. For video and webcam input, exponential feature smoothing, short-window probability averaging, body-masked dense optical flow, feedback persistence, and hold-time tracking provide short-term temporal analysis without training a sequence model.}
+
+\textit{The local dataset contains 988 images, of which 880 passed pose and visibility filtering. On a stratified image-level holdout of 176 samples, the hybrid classifier achieved 97.16\% accuracy with a 95\% Wilson interval of 93.52--98.78\% and a weighted F1-score of 97.15\%. An ablation found 97.73\% for geometry alone and 67.05\% for silhouette features alone; the one-sample difference between geometry and the hybrid was not significant under an exact McNemar test ($p=1.0$). The result shows that shape is informative but does not yet establish an accuracy gain from feature fusion. The correction, quality, stability, and hold scores remain engineering heuristics rather than clinically validated measures. The study therefore positions the system as a reproducible, interpretable prototype and identifies participant-independent evaluation and expert-labelled correction data as the next requirements for publication-grade validation.}
+
+\vspace{0.5em}
+
+\noindent\textbf{\textit{Keywords---}}
+\textit{yoga pose recognition, human pose estimation, MediaPipe, Random Forest, corrective feedback, optical flow, interpretable computer vision}
+
+\vspace{0.8em}
+
+
+\section{Introduction}
+Home exercise applications have made guided practice easier to access, but a video demonstration alone cannot tell a practitioner whether a posture has drifted or whether the body is stable. Yoga is especially demanding for monocular vision because limbs overlap, poses can be viewed from different directions, and several classes differ in only a small number of joint configurations. Large image classifiers can learn these distinctions, but their decisions may depend on clothing, background, watermarks, or other appearance cues. Skeleton-based systems are more transparent, although they inherit landmark errors and often stop after assigning a class.
+
+Yoga-82 established a large, hierarchical benchmark with 28.4 thousand images and 82 classes, illustrating the diversity and fine-grained similarity of yoga postures \cite{verma2020yoga82}. Subsequent studies have explored deep RGB models \cite{yadav2023ypose,akash2024transfer}, angle-based shallow learning \cite{borthakur2023angle}, skeletal image representations \cite{mohiuddin2025skeleton}, and correction from pose differences \cite{thoutam2022feedback}. In parallel, exercise-coaching research has shown that geometric rules can produce understandable instructions \cite{chen2020posetrainer}, while correctional-captioning work has exposed the difficulty of converting pose differences into reliable language \cite{kim2021fixmypose}.
+
+The practical gap is not a complete absence of recognition or feedback methods. Rather, published systems commonly optimize one component in isolation, use accuracy figures that are difficult to compare across class granularities, or leave uncertainty and temporal flicker implicit. The present work investigates whether a compact, inspectable pipeline can combine recognition, body-region shape analysis, uncertainty rejection, temporal stabilization, and session-level feedback using an ordinary RGB camera.
+
+The contributions are:
+\begin{itemize}
+    \item an end-to-end implementation that supports images, uploaded video, and webcam input through one analysis path;
+    \item an interpretable feature representation combining normalized landmark geometry with landmark-guided contour descriptors;
+    \item explicit confidence and probability-margin rejection, temporal smoothing, body-masked optical-flow stability, persistent feedback, and hold tracking;
+    \item a reproducible evaluation of the current artifact, including class-wise filtering, a held-out confusion matrix, exact-duplicate audit, feature ablation, confidence intervals, and CPU-only latency;
+    \item a critical account of the remaining validity gaps, particularly the lack of participant-independent data and expert-labelled correction outcomes.
+\end{itemize}
+
+\section{Related Work}
+\subsection{Image-Based Yoga Recognition}
+Verma \textit{et al.} introduced Yoga-82 and a three-level hierarchy of 6, 20, and 82 labels \cite{verma2020yoga82}. Their hierarchical DenseNet variant reached 79.35\% top-1 accuracy at the 82-class level. YPose later combined region segmentation, EfficientNet-derived features, and dense refinement blocks, reporting 93.28\% on Yoga-82 \cite{yadav2023ypose}. Transfer-learning studies have continued to improve image-level classification \cite{akash2024transfer}. These approaches address broad class coverage, but raw RGB models are relatively expensive and do not naturally expose the joint relationships behind a decision.
+
+\subsection{Skeleton and Angle Representations}
+OpenPose \cite{cao2017openpose}, MediaPipe \cite{lugaresi2019mediapipe}, and BlazePose \cite{bazarevsky2020blazepose} made markerless body landmarks practical on commodity hardware. Borthakur \textit{et al.} used ML Kit angles and tree-based classifiers on the six coarse Yoga-82 categories, reporting approximately 91--92\% depending on the reported evaluation table \cite{borthakur2023angle}. Their own analysis notes the viewpoint limitation of using only 2-D coordinates. Thoutam \textit{et al.} used 12 orientation angles, an MLP, and deviations from average expert-pose angles for six classes \cite{thoutam2022feedback}. That study reported 99.58\% on a 30-instance test set, but its small dataset and frame sampling limit generalization.
+
+Recent work also compares skeleton images with RGB inputs. Mohiuddin \textit{et al.} reported 96.09\% on a 16-pose dataset using VGG16 with MediaPipe skeleton images \cite{mohiuddin2025skeleton}. The result supports the value of body structure, although it remains an image-classification experiment rather than a complete feedback system.
+
+\subsection{Correction and Temporal Methods}
+Pose Trainer evaluated exercise geometry and generated detailed corrections for four exercises from more than 100 videos \cite{chen2020posetrainer}. FixMyPose formulated correctional captioning and retrieval and found a substantial gap between human and model performance \cite{kim2021fixmypose}. Video resources such as 3DYoga90 provide RGB sequences and 3-D skeletons for 90 poses \cite{kim2023yoga90}, while newer edge-oriented proposals use recurrent networks for stage-wise correction \cite{gadhvi2025posepilot}. These works show the value of temporal information, but recurrent or captioning models require annotated sequences or correction language that are not available in the present dataset.
+
+\begin{table*}[t]
+\centering
+\caption{Positioning against representative prior work. Reported accuracies are not directly comparable because datasets, splits, and class granularity differ. ``Correction'' denotes actionable posture guidance rather than class prediction alone.}
+\label{tab:comparison}
+\scriptsize
+\resizebox{\textwidth}{!}{
+\begin{tabular}{Y{2.35cm}Y{2.25cm}Y{2.65cm}Y{2.25cm}Y{1.45cm}Y{1.35cm}Y{3.1cm}}
+\toprule
+\textbf{Study} & \textbf{Data / classes} & \textbf{Representation and model} & \textbf{Reported result} & \textbf{Corr.} & \textbf{Temporal} & \textbf{Gap relative to the present system} \\
+\midrule
+Verma \textit{et al.} \cite{verma2020yoga82} &
+28.4k images; 82 fine classes &
+RGB, hierarchical DenseNet &
+79.35\% top-1 at 82-class level &
+No & No &
+Large-scale recognition benchmark; no feedback, rejection, or motion analysis. \\
+
+Chen and Yang \cite{chen2020posetrainer} &
+100+ videos; four exercises &
+Pose geometry, heuristics, and ML &
+Exercise-dependent evaluation &
+Yes & Yes &
+Detailed exercise correction, but GPU-oriented and not yoga-specific or browser-integrated. \\
+
+Thoutam \textit{et al.} \cite{thoutam2022feedback} &
+350 sampled instances; six poses &
+12 orientation angles and MLP &
+99.58\% on 30 test instances &
+Yes & Limited &
+Small evaluation; comparison with average angles; no uncertainty rejection or body-motion score. \\
+
+Borthakur \textit{et al.} \cite{borthakur2023angle} &
+2554 images; six coarse Yoga-82 categories &
+2-D angles and Extra Trees &
+91--92\% reported &
+Proposed & No &
+Efficient and interpretable, but coarse labels, viewpoint-sensitive angles, and no evaluated temporal feedback. \\
+
+Yadav \textit{et al.} \cite{yadav2023ypose} &
+Yoga-82; 82 classes &
+ROI segmentation and EfficientNet-based CNN &
+93.28\% top-1 &
+No & No &
+Strong fine-grained recognition; higher model complexity and no coaching layer. \\
+
+Kim \cite{kim2023yoga90} &
+RGB videos and 3-D skeletons; 90 poses &
+Hierarchical video benchmark &
+Benchmark models reported &
+No & Yes &
+Rich temporal dataset; primarily a data and recognition contribution. \\
+
+Mohiuddin \textit{et al.} \cite{mohiuddin2025skeleton} &
+Yoga-16; 16 classes &
+RGB, MediaPipe/YOLO skeletons, CNNs &
+96.09\% best accuracy &
+No & No &
+Useful modality comparison; no real-time correction, stability, or hold analysis. \\
+
+\textbf{Present system} &
+988 raw / 880 accepted images; five poses &
+Normalized landmark geometry + masked shape + Random Forest &
+97.16\% image-level holdout &
+Yes, heuristic &
+Short-term &
+Integrated lightweight analysis; still lacks participant-independent and expert-scored validation. \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\section{System and Methods}
+\subsection{Overview}
+Figure~\ref{fig:architecture} summarizes the pipeline. A frame is resized to a maximum width of 960 pixels while preserving aspect ratio. Optional runtime illumination correction applies contrast-limited adaptive histogram equalization (CLAHE) \cite{zuiderveld1994clahe} to the luminance channel in YCrCb space. The frame is converted from OpenCV's BGR order to RGB and processed by MediaPipe Pose with model complexity 1. Training uses static-image mode; video and webcam analysis use tracking mode.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/system_architecture.png}
+\caption{System architecture. The upper path recognizes the pose and rejects uncertain predictions. The lower path constrains shape and motion measurements to a landmark-guided body region, then produces quality, stability, feedback, and session analytics.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Landmark Geometry}
+Although MediaPipe estimates 33 landmarks, the classifier uses shoulders, elbows, wrists, hips, knees, and ankles. Each landmark provides normalized $(x,y,z)$ coordinates and a visibility score. The $z$ coordinate is image-relative rather than a metric world-space measurement, so the resulting angles should not be interpreted as laboratory-grade 3-D biomechanics.
+
+For points $a$, $b$, and $c$, the angle at $b$ is
+\begin{equation}
+\theta(a,b,c)=\cos^{-1}
+\left(
+\frac{(a-b)\cdot(c-b)}
+{\lVert a-b\rVert_2\lVert c-b\rVert_2}
+\right).
+\end{equation}
+Eight angles describe the left and right elbows, shoulders, hips, and knees. Five distances capture stance width, left and right hip-to-knee length, and cross-body heel-to-opposite-knee distance. To reduce sensitivity to camera distance and body size, each distance is divided by
+\begin{equation}
+s=\max(d_{\text{shoulders}},d_{\text{hips}},10^{-6}).
+\end{equation}
+
+\subsection{Landmark-Guided Shape Features}
+The classical computer-vision branch is intentionally constrained by the detected person. Visible landmarks with confidence at least 0.15 are converted to pixel coordinates and enclosed by a convex hull. The filled hull is dilated once with a 35-pixel elliptical kernel. This dilation recovers body pixels close to the hull boundary, while still excluding most of the scene.
+
+Within the image branch, the frame is converted to grayscale, enhanced with CLAHE, smoothed by a $5\times5$ Gaussian kernel, and processed by Canny edge detection with thresholds 50 and 150. Edges are intersected with the dilated person mask, followed by one morphological opening and two closings using a $5\times5$ elliptical kernel. The largest external contour is selected. If no edge contour remains, the landmark mask is used as a fallback.
+
+For contour area $A$, perimeter $P$, frame height $H$, and width $W$, the three shape descriptors are
+\begin{equation}
+A_n=\frac{A}{HW}, \qquad
+P_n=\frac{P}{\sqrt{H^2+W^2}}, \qquad
+C=\frac{P^2}{4\pi A}.
+\end{equation}
+Figure~\ref{fig:preprocessing} shows the stages, including the raw convex hull and the critical dilation step.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/preprocessing_pipeline.png}
+\caption{Representative preprocessing stages generated by the implementation. The raw convex-hull mask in (f) is dilated by 35 pixels in (g). The dilated mask constrains edge and contour extraction rather than acting as a semantic person segmentation.}
+\label{fig:preprocessing}
+\end{figure*}
+
+\subsection{Classification and Rejection}
+The final feature vector contains 16 values: eight angles, five normalized distances, and three contour descriptors. A class-balanced Random Forest \cite{breiman2001random} with 200 trees, maximum depth 8, minimum split size 2, and minimum leaf size 1 returns class probabilities. At runtime, a prediction is rejected as unsupported when the largest class probability is below 45\% or when the difference between the two largest probabilities is below 7 percentage points. These engineering thresholds reduce forced classification, but they have not been calibrated on a separate unknown-pose dataset.
+
+\subsection{Temporal Stability and Feedback}
+Video features are filtered with an exponential moving average
+\begin{equation}
+\bar{x}_t=0.35x_t+0.65\bar{x}_{t-1}.
+\end{equation}
+Class probabilities are then averaged over five frames. Feedback errors must persist for four frames before becoming active and remain visible until absent for three frames. This hysteresis suppresses one-frame changes without requiring a learned sequence model.
+
+Dense Farneback optical flow \cite{farneback2003flow} is computed between consecutive Gaussian-smoothed grayscale frames. The median flow vector of the complete frame is subtracted as an approximation to global camera translation. Motion statistics are measured only inside a landmark mask dilated by 31 pixels. If $\bar{m}$ is the mean residual flow magnitude, the displayed stability index is
+\begin{equation}
+S=100\exp(-\bar{m}/2.5).
+\end{equation}
+This is a visual stillness index, not a validated balance measure.
+
+Pose-specific quality rules score a small set of angle or distance ranges. For example, Warrior II emphasizes a flexed front knee, an extended rear leg, and straight arms; Plank emphasizes hip, knee, and arm extension. Feedback identifies joints that violate those ranges. A hold is accumulated only when class confidence is at least 45\%, quality is at least 65/100, and stability is at least 60/100. These thresholds encode design choices and must not be treated as clinical guidance.
+
+\section{Experimental Protocol}
+\subsection{Dataset and Filtering}
+The local data are a five-class subset of the public Yoga Poses Dataset \cite{pandit_yoga_dataset}: Downdog, Goddess, Plank, Tree, and Warrior II. The repository contains 988 images. No exact file duplicates were found by SHA-256 hashing. Pose detection and required-joint visibility filtering retained 880 images (89.1\%). Table~\ref{tab:data} shows that rejection varied strongly by class. Downdog and Plank were most affected because horizontal bodies and self-occlusion make landmark estimation more difficult.
+
+\begin{table}[t]
+\centering
+\caption{Class distribution before and after landmark filtering.}
+\label{tab:data}
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Class} & \textbf{Raw} & \textbf{Accepted} & \textbf{Rejected} & \textbf{Accepted (\%)}\\
+\midrule
+Downdog & 196 & 138 & 58 & 70.41\\
+Goddess & 199 & 195 & 4 & 97.99\\
+Plank & 197 & 156 & 41 & 79.19\\
+Tree & 198 & 195 & 3 & 98.48\\
+Warrior II & 198 & 196 & 2 & 98.99\\
+\midrule
+Total & 988 & 880 & 108 & 89.07\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Training and Metrics}
+Accepted samples were divided using an 80/20 stratified random split with seed 42, producing 704 training and 176 held-out samples. Model selection evaluated 32 Random-Forest configurations over five stratified folds using weighted F1. The best cross-validated weighted F1 was 0.9544. No data augmentation was applied.
+
+We report accuracy, class-wise precision, recall, and F1, macro averages, weighted averages, a confusion matrix, and 95\% Wilson intervals for accuracy. Three ablations use the same hyperparameters and compare (i) the 13 geometry features, (ii) the three shape features, and (iii) all 16 features. Geometry and hybrid predictions are compared with an exact McNemar test.
+
+\subsection{Latency Measurement}
+CPU-only latency was measured on a Windows host exposing 16 logical processors. After five warm-up frames, 50 valid images were processed with the serialized model. Mean times were recorded separately for pose estimation, feature construction, and classification. This is a development machine benchmark, not a cross-platform performance study.
+
+\section{Results}
+\subsection{Classification}
+The hybrid classifier correctly labelled 171 of 176 held-out images, yielding 97.16\% accuracy and 97.15\% weighted F1. The 95\% Wilson interval for accuracy was 93.52--98.78\%. Table~\ref{tab:classresults} gives class-wise results. Tree and Downdog had perfect recall on the retained test samples; the remaining errors were sparse and distributed among Goddess, Plank, and Warrior II.
+
+\begin{table}[t]
+\centering
+\caption{Held-out class-wise performance of the 16-feature model.}
+\label{tab:classresults}
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support}\\
+\midrule
+Downdog & 0.966 & 1.000 & 0.982 & 28\\
+Goddess & 0.974 & 0.949 & 0.961 & 39\\
+Plank & 1.000 & 0.968 & 0.984 & 31\\
+Tree & 0.951 & 1.000 & 0.975 & 39\\
+Warrior II & 0.974 & 0.949 & 0.961 & 39\\
+\midrule
+Macro average & 0.973 & 0.973 & 0.973 & 176\\
+Weighted average & 0.972 & 0.972 & 0.972 & 176\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Figure~\ref{fig:results} combines the acceptance profile, confusion matrix, feature importance, and ablation results. Silhouette compactness had the largest impurity-based importance in the fitted hybrid forest, followed by knee and hip angles. Importance is associative rather than causal and can be shared among correlated predictors.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/results_overview.png}
+\caption{Repository-derived results. (a) Filtering disproportionately removes Downdog and Plank. (b) The 16-feature model makes five errors on the 176-image holdout. (c) Compactness and lower-body geometry receive the largest impurity importances. (d) Geometry slightly exceeds the hybrid on this split, while shape alone remains substantially informative.}
+\label{fig:results}
+\end{figure*}
+
+\subsection{Feature Ablation}
+Geometry alone achieved 97.73\% accuracy (172/176; 95\% CI 94.30--99.11\%), compared with 97.16\% for the hybrid. The models disagreed in favour of geometry on only one sample and never in favour of the hybrid; the exact McNemar test gave $p=1.0$. Therefore, the current data do not support a claim that concatenating contour features improves accuracy. Shape alone achieved 67.05\% (95\% CI 59.80--73.56\%), showing that the silhouette carries class information even though simple concatenation did not add a statistically detectable benefit.
+
+This negative result is important for interpreting the proposed method. The mask and contour branch remains useful for restricting analysis to the person, exposing preprocessing decisions, and supplying a compact body-shape signal. A stronger fusion experiment would require repeated participant-grouped splits, tuning each ablation independently, and possibly learning separate geometry and shape branches before fusion.
+
+\subsection{Latency and Application Output}
+The mean CPU-only processing time was 112.07 ms per valid image: 47.99 ms for MediaPipe Pose, 4.10 ms for feature construction, and 59.98 ms for Random-Forest probability prediction. This corresponds to approximately 8.92 frames/s on the measured host. The pipeline is interactive, but it does not sustain a 25--30 frames/s camera rate in this configuration. The serialized classifier occupies 1.83 MB.
+
+\begin{center}
+\centering
+\includegraphics[width=\columnwidth,height=14cm]{figures/application_output.jpg}
+\captionof{figure}{Frame from an annotated video produced by the application. The displayed quality and stability values are heuristic analytics, separate from class probability.}
+\label{fig:application}
+\end{center}
+
+Figure~\ref{fig:application} shows an output frame from the implemented video path. The interface presents the class, confidence, quality, stability, flow magnitude, hold time, and up to two persistent feedback messages.
+
+
+
+\section{Discussion}
+\subsection{How the System Addresses Existing Gaps}
+The comparison in Table~\ref{tab:comparison} suggests four recurring gaps. First, high-capacity RGB classifiers provide class coverage but little explanation. The present system instead exposes the joint angles, normalized distances, contour, and thresholds used in each decision. Second, angle-only methods may ignore body shape and can admit background edges. The landmark hull and dilation explicitly define where contour and motion statistics are measured. Third, many prototypes always return a supported class and allow frame-level feedback to flicker. Confidence rejection, margin rejection, feature smoothing, probability averaging, and feedback hysteresis make uncertainty and persistence explicit. Fourth, classification papers seldom connect recognition to stability and session behaviour. Body-masked optical flow and hold tracking add a short-term temporal layer without requiring a labelled video corpus.
+
+These points describe integration and engineering transparency, not first invention. MediaPipe, Random Forests, CLAHE, morphology, optical flow, and threshold feedback are established methods. The contribution is their organization into a reproducible monocular workflow and the evidence showing both its strengths and its current limits.
+
+\subsection{Threats to Validity}
+\textbf{Image-level split.} The largest concern is the random image split. Subject identities and source groups are unavailable, so visually similar images from the same person or web source may occur in both partitions. The reported 97.16\% should therefore be treated as an internal holdout result, not evidence of person-independent generalization.
+
+\textbf{Selection bias.} Visibility filtering rejected 29.6\% of Downdog and 20.8\% of Plank images but almost none of Tree, Goddess, or Warrior II. Performance is consequently measured on the subset for which the pose estimator already succeeds. End-to-end detection coverage must be reported alongside classification accuracy.
+
+\textbf{Limited scope.} Only five static poses are supported. Unknown-pose rejection was designed with confidence thresholds but was not evaluated on a dedicated unsupported-pose test set. The probability values were not calibrated.
+
+\textbf{Landmark and camera assumptions.} The method assumes one visible person and a useful monocular viewpoint. Normalized MediaPipe $z$ is not metric depth. A convex hull is only an approximation to the body and includes background between extended limbs.
+
+\textbf{Correction validity.} The angle ranges and weighted quality rules were selected as engineering heuristics. They were not labelled by certified yoga instructors, tested for different body proportions or mobility constraints, or evaluated for safety. No claims about injury prevention, rehabilitation, or clinical correctness are supported.
+
+\textbf{Temporal validity.} Optical-flow stability measures residual image motion, not balance, breathing, or muscular control. Camera rotation, zoom, illumination change, and landmark loss can affect the score. The video demonstrations have no frame-level ground truth.
+
+\subsection{Recommended Validation Study}
+A stronger follow-up should recruit a demographically varied participant cohort and record each supported pose from multiple viewpoints, distances, lighting conditions, and devices. Splits should be participant-independent. At least two qualified instructors should label class correctness, joint-level errors, and correction severity, with inter-rater agreement reported. The study should compare geometry-only, shape-only, early fusion, and learned late fusion; calibrate rejection on supported and unsupported poses; and evaluate feedback precision, recall, latency, stability-score repeatability, and user comprehension. Such a protocol would test the parts of the system that the present image dataset cannot validate.
+
+\section{Ethics, Intended Use, and Reproducibility}
+This study analyses a public image dataset and existing project artifacts; it does not report a human-subject experiment. Dataset images originated from web sources and may carry licensing, demographic, and representation limitations. Before publication, the authors should verify the dataset licence, avoid redistributing images without permission, and document provenance where possible.
+
+The system is intended as an educational computer-vision prototype. It is not a medical device, a physiotherapy tool, or a replacement for instruction from a qualified yoga professional. Feedback should be phrased conservatively and should not direct users through pain.
+
+The repository records feature order, model parameters, random seed, metrics, confusion matrix, and preprocessing outputs. The paper-generation directory contains the LaTeX source, bibliography, figure-generation script, and repository-derived figures. Reproduction requires Python, OpenCV, MediaPipe 0.10.13, NumPy, pandas, scikit-learn, and the local dataset.
+
+\section{Conclusion}
+This paper presented an interpretable monocular yoga analysis system that combines MediaPipe landmarks, normalized geometric features, landmark-guided contour processing, Random-Forest recognition, uncertainty rejection, short-term optical-flow stability, persistent feedback, and session analytics. The five-class classifier achieved 97.16\% on an image-level holdout, but the ablation showed no significant accuracy gain from adding shape features to geometry on this split. The result is more useful than a stronger but unsupported novelty claim: it shows that the compact geometry is already highly discriminative, the silhouette branch contains independent class information, and better fusion and evaluation are still needed.
+
+The software demonstrates a coherent path from an RGB frame to an understandable prediction and feedback display. Its next scientific milestone is not another small increase in random-split accuracy. It is instructor-labelled validation with splits grouped by participant, covering classification, rejection, and correction quality under realistic camera variation.
+
+\section*{Declarations}
+\textbf{Funding:} No external funding is declared in the current project record. Update this statement before submission if applicable.
+
+\textbf{Conflict of interest:} The authors declare no conflict of interest.
+
+\textbf{Author contributions:} All listed authors contributed to the study design, software development, analysis, and manuscript review. The statement should be adjusted to the target venue's taxonomy before submission.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

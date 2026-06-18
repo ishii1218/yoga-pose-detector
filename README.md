@@ -52,7 +52,17 @@ models/feature_names.pkl
 models/metrics.pkl
 models/metrics.json
 training/pose_samples.csv
+training/preprocessing_samples/<pose>/<image>/<step>.jpg
 ```
+
+To export only the intermediate preprocessing images without retraining:
+
+```bash
+python training/train_model.py --dataset "YogaPoses" --preprocessing-only
+```
+
+Use `--samples-per-class 5` or `--preprocessing-output "outputs/preprocessing"`
+to change the sample count or destination.
 
 ## 4. Run the UI
 
