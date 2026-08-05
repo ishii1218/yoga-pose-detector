@@ -1,0 +1,27 @@
+# LaTeX Auxiliary & Build Files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.synctex.gz
+*.out
+*.toc
+*.lof
+*.lot
+*.bcf
+*.run.xml
+*.nav
+*.snm
+*.vrb
+*.idx
+*.ind
+*.ilg
+
+# Backup and Temporary Files
+*.bak
+*.sav
+*~
+*.swp
+.DS_Store
